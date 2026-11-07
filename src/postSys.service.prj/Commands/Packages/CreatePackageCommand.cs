@@ -1,8 +1,7 @@
 using System;
-
 using PostSys.ReadModels.Contracts;
 using PostSys.ReadModels.Helpers;
-using PostSys.Service.Common.Cqrs.Core;
+using PostSys.Service.Cqrs.Core;
 
 namespace PostSys.Service.Commands.Packages;
 
@@ -13,8 +12,8 @@ namespace PostSys.Service.Commands.Packages;
 /// <param name="ClientId">Идентификатор клиента.</param>
 /// <param name="PostmanId">Идентификатор почтальона.</param>
 public record CreatePackageCommand(
-	Dimensions Dimensions,
-	Address Address,
-	PackageStatus Status,
-	Guid ClientId,
-	Guid PostmanId) : ICommand<Guid>;
+    Dimensions Dimensions,
+    Address Address,
+    PackageStatus Status,
+    Guid ClientId,
+    Guid PostmanId) : ICommand<Guid>;

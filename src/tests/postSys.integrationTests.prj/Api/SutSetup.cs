@@ -1,5 +1,5 @@
 using PostSys.Dal.Persistence;
-using PostSys.IntegrationTests.Common.Docker.Database;
+using PostSys.IntegrationTests.Docker.Database;
 
 namespace PostSys.IntegrationTests.Api;
 

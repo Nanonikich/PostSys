@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Runtime.Serialization;
 using System.Text.Json.Serialization;
 
@@ -8,30 +8,22 @@ namespace PostSys.ReadModels.Contracts;
 [DataContract]
 public class EntityChangeMessageModel
 {
-	#region Properties
+    /// <summary>Возвращает сущность, над которой была выполнена операция.</summary>
+    /// <value>Сущность, над которой была выполнена операция.</value>
+    [JsonPropertyName("entity")]
+    public string Entity { get; }
 
-	/// <summary>Возвращает сущность, над которой была выполнена операция.</summary>
-	/// <value>Сущность, над которой была выполнена операция.</value>
-	[JsonPropertyName("entity")]
-	public string Entity { get; }
+    /// <summary>Возвращает идентификатор сущности.</summary>
+    /// <value>Идентификатор сущности.</value>
+    [JsonPropertyName("id")]
+    public Guid Id { get; }
 
-	/// <summary>Возвращает идентификатор сущности.</summary>
-	/// <value>Идентификатор сущности.</value>
-	[JsonPropertyName("id")]
-	public Guid Id { get; }
-
-	#endregion
-
-	#region .ctor
-
-	/// <summary>Создаёт экземпляр класса <see cref="EntityChangeMessageModel"/>.</summary>
-	/// <param name="entity">Сущность, над которой была выполнена операция.</param>
-	/// <param name="id">Идентификатор сущности.</param>
-	public EntityChangeMessageModel(string entity, Guid id)
-	{
-		Entity = entity;
-		Id = id;
-	}
-
-	#endregion
+    /// <summary>Создаёт экземпляр класса <see cref="EntityChangeMessageModel"/>.</summary>
+    /// <param name="entity">Сущность, над которой была выполнена операция.</param>
+    /// <param name="id">Идентификатор сущности.</param>
+    public EntityChangeMessageModel(string entity, Guid id)
+    {
+        Entity = entity;
+        Id = id;
+    }
 }

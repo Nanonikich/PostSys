@@ -1,0 +1,10 @@
+using HotChocolate.Types;
+
+namespace PostSys.Service.GraphQL.Attributes;
+
+/// <summary>Представляет атрибут, указывающий на использование конвенции мутации для создания сущности.</summary>
+public sealed class UseCreateMutationConventionAttribute : UseMutationConventionAttribute
+{
+    /// <summary>Создаёт экземпляр класса <see cref="UseCreateMutationConventionAttribute"/>.</summary>
+    public UseCreateMutationConventionAttribute() => PayloadFieldName = "id";
+}

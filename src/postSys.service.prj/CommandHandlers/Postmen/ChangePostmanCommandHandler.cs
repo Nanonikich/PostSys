@@ -1,15 +1,13 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
-
 using HotChocolate.Subscriptions;
-
 using PostSys.Domain.Postmen;
 using PostSys.Domain.Postmen.Checkers;
 using PostSys.ReadModels.Contracts;
 using PostSys.Service.Commands.Postmen;
-using PostSys.Service.Common.Cqrs.Core;
-using PostSys.Service.Common.Exceptions;
+using PostSys.Service.Cqrs.Core;
+using PostSys.Service.Exceptions;
 using PostSys.Service.Subscriptions;
 
 namespace PostSys.Service.CommandHandlers.Postmen;
@@ -24,8 +22,6 @@ public class ChangePostmanCommandHandler(
 	ITopicEventSender topicEventSender)
 	: ICommandHandler<ChangePostmanCommand, bool>
 {
-	#region Handlers
-
 	/// <inheritdoc/>
 	public async Task<bool> Handle(ChangePostmanCommand command, CancellationToken cancellationToken)
 	{
@@ -49,6 +45,4 @@ public class ChangePostmanCommandHandler(
 			throw;
 		}
 	}
-
-	#endregion
 }

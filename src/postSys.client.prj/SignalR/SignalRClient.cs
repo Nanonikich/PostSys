@@ -1,11 +1,8 @@
-﻿using System;
+using System;
 using System.Threading;
 using System.Threading.Tasks;
-
 using Microsoft.AspNetCore.SignalR.Client;
-
 using NLog;
-
 using PostSys.Client.Data.SignalR;
 
 namespace PostSys.Client.SignalR;
@@ -13,106 +10,94 @@ namespace PostSys.Client.SignalR;
 /// <summary>Клиент SignalR.</summary>
 public class SignalRClient : ISignalRClient
 {
-	#region Static
+    private static readonly ILogger Log = LogManager.GetCurrentClassLogger();
 
-	private static readonly ILogger Log = LogManager.GetCurrentClassLogger();
+    private HubConnection? _hubConnection;
+    private IDisposable? _subscription;
 
-	#endregion
+    /// <inheritdoc/>
+    public event EventHandler<bool>? ChangeServiceStatusEvent;
 
-	#region Data
+    #region Methods
 
-	private HubConnection _hubConnection;
-	private IDisposable _subscription;
+    /// <inheritdoc/>
+    public Task StartAsync(string url, CancellationToken cancellationToken = default)
+    {
+        var builder = new HubConnectionBuilder()
+            .WithAutomaticReconnect(new RetryPolicyLoop())
+            .WithUrl(url + "/notificationHub");
 
-	#endregion
+        _hubConnection = builder.Build();
+        _subscription = _hubConnection.On<bool>("ReceiveServiceStatus", isAvailable => ChangeServiceStatusEvent?.Invoke(this, isAvailable));
+        _hubConnection.Closed += OnConnectionClosedAsync;
+        _hubConnection.Reconnecting += OnReconnectingAsync;
+        _hubConnection.Reconnected += OnReconnectedAsync;
 
-	#region Events
+        IsDisposed = false;
 
-	/// <inheritdoc/>
-	public event EventHandler<bool> ChangeServiceStatusEvent;
+        _ = ConnectWithRetryAsync(_hubConnection, cancellationToken);
+        return Task.CompletedTask;
+    }
 
-	#endregion
+    /// <summary>Подключается к хабу SignalR с переподключением в случае неудачи.</summary>
+    /// <param name="connection">Подключение к хабу.</param>
+    /// <param name="cancellationToken">Токен отмены.</param>
+    /// <returns>Задача по подключению.</returns>
+    private async Task<bool> ConnectWithRetryAsync(HubConnection connection, CancellationToken cancellationToken)
+    {
+        while(true)
+        {
+            try
+            {
+                await connection.StartAsync(cancellationToken);
+                ChangeServiceStatusEvent?.Invoke(this, true);
+                return true;
+            }
+            catch when(cancellationToken.IsCancellationRequested)
+            {
+                return false;
+            }
+            catch(Exception ex)
+            {
+                Log.Error(ex, $"Failed to connect to SignalR Hub. Retrying in 10 seconds...");
+                ChangeServiceStatusEvent?.Invoke(this, false);
+                await Task.Delay(10000, cancellationToken);
+            }
+        }
+    }
 
-	#region Methods
+    #endregion
 
-	/// <inheritdoc/>
-	public Task StartAsync(string url, CancellationToken cancellationToken = default)
-	{
-		var builder = new HubConnectionBuilder()
-			.WithAutomaticReconnect(new RetryPolicyLoop())
-			.WithUrl(url + "/notificationHub");
+    #region Handlers
 
-		_hubConnection = builder.Build();
-		_subscription = _hubConnection.On<bool>("ReceiveServiceStatus", isAvailable => ChangeServiceStatusEvent?.Invoke(this, isAvailable));
-		_hubConnection.Closed += OnConnectionClosedAsync;
-		_hubConnection.Reconnecting += OnReconnectingAsync;
-		_hubConnection.Reconnected += OnReconnectedAsync;
+    private async Task OnConnectionClosedAsync(Exception? exception) => ChangeServiceStatusEvent?.Invoke(this, false);
 
-		IsDisposed = false;
+    private async Task OnReconnectingAsync(Exception? exception) => ChangeServiceStatusEvent?.Invoke(this, false);
 
-		ConnectWithRetryAsync(_hubConnection, cancellationToken);
-		return Task.CompletedTask;
-	}
+    private async Task OnReconnectedAsync(string? connectionId) => ChangeServiceStatusEvent?.Invoke(this, true);
 
-	/// <summary>Подключается к хабу SignalR с переподключением в случае неудачи.</summary>
-	/// <param name="connection">Подключение к хабу.</param>
-	/// <param name="cancellationToken">Токен отмены.</param>
-	/// <returns>Задача по подключению.</returns>
-	private async Task<bool> ConnectWithRetryAsync(HubConnection connection, CancellationToken cancellationToken)
-	{
-		while(true)
-		{
-			try
-			{
-				await connection.StartAsync(cancellationToken);
-				ChangeServiceStatusEvent?.Invoke(this, true);
-				return true;
-			}
-			catch when(cancellationToken.IsCancellationRequested)
-			{
-				return false;
-			}
-			catch(Exception ex)
-			{
-				Log.Error(ex, $"Failed to connect to SignalR Hub. Retrying in 10 seconds...");
-				ChangeServiceStatusEvent?.Invoke(this, false);
-				await Task.Delay(10000, cancellationToken);
-			}
-		}
-	}
+    #endregion
 
-	#endregion
+    #region IDisposable
 
-	#region Handlers
+    /// <summary>Возвращает или задаёт флаг уничтожены ли зависимости.</summary>
+    /// <value>Флаг уничтожены ли зависимости.</value>
+    public bool IsDisposed { get; private set; }
 
-	private async Task OnConnectionClosedAsync(Exception? exception) => ChangeServiceStatusEvent?.Invoke(this, false);
+    /// <inheritdoc/>
+    public async ValueTask DisposeAsync()
+    {
+        if (IsDisposed || _hubConnection is null) return;
 
-	private async Task OnReconnectingAsync(Exception? exception) => ChangeServiceStatusEvent?.Invoke(this, false);
+        await _hubConnection.StopAsync();
+        _hubConnection.Closed -= OnConnectionClosedAsync;
+        _hubConnection.Reconnecting -= OnReconnectingAsync;
+        _hubConnection.Reconnected -= OnReconnectedAsync;
+        _subscription?.Dispose();
+        await _hubConnection.DisposeAsync();
 
-	private async Task OnReconnectedAsync(string? connectionId) => ChangeServiceStatusEvent?.Invoke(this, true);
+        IsDisposed = true;
+    }
 
-	#endregion
-
-	#region IDisposable
-
-	/// <summary>Возвращает или задаёт флаг уничтожены ли зависимости.</summary>
-	/// <value>Флаг уничтожены ли зависимости.</value>
-	public bool IsDisposed { get; private set; }
-
-	/// <inheritdoc/>
-	public async ValueTask DisposeAsync()
-	{
-		if(IsDisposed) return;
-
-		await _hubConnection.StopAsync();
-		_hubConnection.Closed -= OnConnectionClosedAsync;
-		_hubConnection.Reconnecting -= OnReconnectingAsync;
-		_hubConnection.Reconnected -= OnReconnectedAsync;
-		_subscription?.Dispose();
-		await _hubConnection.DisposeAsync();
-
-		IsDisposed = true;
-	}
-
-	#endregion
+    #endregion
 }

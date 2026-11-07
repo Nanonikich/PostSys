@@ -1,7 +1,6 @@
 using System;
-
 using PostSys.ReadModels.Helpers;
-using PostSys.Service.Common.Cqrs.Core;
+using PostSys.Service.Cqrs.Core;
 
 namespace PostSys.Service.Commands.Packages;
 

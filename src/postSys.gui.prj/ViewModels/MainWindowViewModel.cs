@@ -1,304 +1,306 @@
-﻿using System;
+using System;
 using System.Reactive;
 using System.Reactive.Disposables;
-using System.Reactive.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
-
 using Avalonia.Threading;
-
 using NLog;
-
 using ReactiveUI;
-
 using PostSys.Client.Data.SignalR;
 using PostSys.Client.Data.Subscriptions;
-using PostSys.Gui.Common.Services.Dialogs;
-using PostSys.Gui.Common.ViewModels;
 using PostSys.Gui.Helpers;
+using PostSys.Gui.Services.Dialogs;
 
 namespace PostSys.Gui.ViewModels;
 
 /// <summary>Модель представления главного окна приложения.</summary>
 public class MainWindowViewModel : ViewModelBase, IActivatableViewModel
 {
-	#region Statics
+    private static readonly ILogger Log = LogManager.GetCurrentClassLogger();
 
-	private static readonly ILogger Log = LogManager.GetCurrentClassLogger();
+    private bool _firstSignalRState = true;
+    private bool _isEnabledComponents;
+    private object _currentView = null!;
+    private AuthorizationViewModel _authorizationViewModel;
+    private OrdersViewModel _ordersViewModel;
+    private CurrentOrderViewModel _currentOrderViewModel;
+    private ButtonsViewModel _buttonsViewModel;
+    private readonly ISignalRClient _signalRClient;
+    private readonly PostmanHelper _postmanHelper;
+    private readonly CancellationTokenSource _cancellationTokenSource = new();
 
-	#endregion
+    #region Properties
 
-	#region Data
+    #region Commands
 
-	private bool _firstSignalRState = true;
-	private bool _isEnabledComponents;
-	private object _currentView;
-	private AuthorizationViewModel _authorizationViewModel;
-	private OrdersViewModel _ordersViewModel;
-	private CurrentOrderViewModel _currentOrderViewModel;
-	private ButtonsViewModel _buttonsViewModel;
-	private readonly ISignalRClient _signalRClient;
-	private readonly PostmanHelper _postmanHelper;
-	private readonly CancellationTokenSource _cancellationTokenSource = new();
+    /// <summary>Возвращает команду открытия окна настроек приложения.</summary>
+    /// <value>Команда открытия окна настроек приложения.</value>
+    public ICommand SettingsCommand { get; }
 
-	#endregion
+    /// <summary>Возвращает команду кнопки, которая открывает окно "О программе".</summary>
+    /// <value>Команда кнопки, которая открывает окно "О программе".</value>
+    public ICommand InfoCommand { get; }
 
-	#region Properties
+    #endregion
 
-	#region Commands
+    /// <inheritdoc/>
+    public ViewModelActivator Activator { get; }
 
-	/// <summary>Возвращает команду открытия окна настроек приложения.</summary>
-	/// <value>Команда открытия окна настроек приложения.</value>
-	public ICommand SettingsCommand { get; }
+    /// <summary>Возвращает или задаёт состояние компонентов окна.</summary>
+    /// <value>Состояние компонентов окна.</value>
+    public bool IsEnabledComponents
+    {
+        get => _isEnabledComponents;
+        set => this.RaiseAndSetIfChanged(ref _isEnabledComponents, value);
+    }
 
-	/// <summary>Возвращает команду кнопки, которая открывает окно "О программе".</summary>
-	/// <value>Команда кнопки, которая открывает окно "О программе".</value>
-	public ICommand InfoCommand { get; }
+    /// <summary>Возвращает или задаёт выбранное представление.</summary>
+    /// <value>Выбранное представление.</value>
+    public object CurrentView
+    {
+        get => _currentView;
+        set
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            if (_currentView is null || _currentView.GetType() != value.GetType())
+            {
+                _currentView = value;
+                this.RaisePropertyChanged();
+            }
+        }
+    }
 
-	#endregion
+    /// <summary>Возвращает или задаёт модель представления авторизации.</summary>
+    /// <value>Модель представления авторизации.</value>
+    public AuthorizationViewModel AuthorizationViewModel
+    {
+        get => _authorizationViewModel;
+        set => this.RaiseAndSetIfChanged(ref _authorizationViewModel, value);
+    }
 
-	/// <inheritdoc/>
-	public ViewModelActivator Activator { get; }
+    /// <summary>Возвращает или задаёт модель представления списка заказов.</summary>
+    /// <value>Модель представления списка заказов.</value>
+    public OrdersViewModel OrdersViewModel
+    {
+        get => _ordersViewModel;
+        set => this.RaiseAndSetIfChanged(ref _ordersViewModel, value);
+    }
 
-	/// <summary>Возвращает или задаёт состояние компонентов окна.</summary>
-	/// <value>Состояние компонентов окна.</value>
-	public bool IsEnabledComponents
-	{
-		get => _isEnabledComponents;
-		set => this.RaiseAndSetIfChanged(ref _isEnabledComponents, value);
-	}
+    /// <summary>Возвращает или задаёт модель представления текущего заказа.</summary>
+    /// <value>Модель представления текущего заказа.</value>
+    public CurrentOrderViewModel CurrentOrderViewModel
+    {
+        get => _currentOrderViewModel;
+        set => this.RaiseAndSetIfChanged(ref _currentOrderViewModel, value);
+    }
 
-	/// <summary>Возвращает или задаёт выбранное представление.</summary>
-	/// <value>Выбранное представление.</value>
-	public object CurrentView
-	{
-		get => _currentView;
-		set
-		{
-			if(_currentView == null || _currentView.GetType() != value.GetType())
-				this.RaiseAndSetIfChanged(ref _currentView, value);
-		}
-	}
+    /// <summary>Возвращает или задаёт модель представления основных кнопок.</summary>
+    /// <value>Модель представления основных кнопок.</value>
+    public ButtonsViewModel ButtonsViewModel
+    {
+        get => _buttonsViewModel;
+        set => this.RaiseAndSetIfChanged(ref _buttonsViewModel, value);
+    }
 
-	/// <summary>Возвращает или задаёт модель представления авторизации.</summary>
-	/// <value>Модель представления авторизации.</value>
-	public AuthorizationViewModel AuthorizationViewModel
-	{
-		get => _authorizationViewModel;
-		set => this.RaiseAndSetIfChanged(ref _authorizationViewModel, value);
-	}
+    /// <summary>Возвращает взаимодействие с окном настроек.</summary>
+    /// <value>Взаимодействие с окном настроек.</value>
+    public Interaction<SettingsWindowViewModel, Unit?> ShowSettingsWindow { get; } = new();
 
-	/// <summary>Возвращает или задаёт модель представления списка заказов.</summary>
-	/// <value>Модель представления списка заказов.</value>
-	public OrdersViewModel OrdersViewModel
-	{
-		get => _ordersViewModel;
-		set => this.RaiseAndSetIfChanged(ref _ordersViewModel, value);
-	}
+    /// <summary>Возвращает взаимодействие с окном "О программе".</summary>
+    /// <value>Взаимодействие с окном "О программе".</value>
+    public Interaction<InfoWindowViewModel, Unit?> ShowInfoWindow { get; } = new();
 
-	/// <summary>Возвращает или задаёт модель представления текущего заказа.</summary>
-	/// <value>Модель представления текущего заказа.</value>
-	public CurrentOrderViewModel CurrentOrderViewModel
-	{
-		get => _currentOrderViewModel;
-		set => this.RaiseAndSetIfChanged(ref _currentOrderViewModel, value);
-	}
+    /// <summary>Возвращает взаимодействие с диалоговыми окнами.</summary>
+    /// <value>Взаимодействие с диалоговыми окнами.</value>
+    public DialogServiceInteractions DialogServiceInteractions { get; init; } = new();
 
-	/// <summary>Возвращает или задаёт модель представления основных кнопок.</summary>
-	/// <value>Модель представления основных кнопок.</value>
-	public ButtonsViewModel ButtonsViewModel
-	{
-		get => _buttonsViewModel;
-		set => this.RaiseAndSetIfChanged(ref _buttonsViewModel, value);
-	}
+    #endregion
 
-	/// <summary>Возвращает взаимодействие с окном настроек.</summary>
-	/// <value>Взаимодействие с окном настроек.</value>
-	public Interaction<SettingsWindowViewModel, Unit?> ShowSettingsWindow { get; } = new();
+    #region .ctor
 
-	/// <summary>Возвращает взаимодействие с окном "О программе".</summary>
-	/// <value>Взаимодействие с окном "О программе".</value>
-	public Interaction<InfoWindowViewModel, Unit?> ShowInfoWindow { get; } = new();
+    /// <summary>Создаёт экземпляр класса <see cref="MainWindowViewModel"/>.</summary>
+    /// <param name="signalRClient"><see cref="ISignalRClient"/>.</param>
+    /// <param name="subscriptionClient"><see cref="ISubscriptionClient"/>.</param>
+    /// <param name="postmenMessageHandler"><see cref="IPostmenMessageHandler"/>.</param>
+    /// <param name="serviceAddress">Адрес сервиса.</param>
+    /// <param name="postmanHelper">Данные об авторизованном почтальоне.</param>
+    /// <param name="settingsWindowViewModel">Модель представления окна настроек.</param>
+    /// <param name="infoWindowViewModel">Модель представления окна "О программе".</param>
+    public MainWindowViewModel(
+        ISignalRClient signalRClient,
+        ISubscriptionClient subscriptionClient,
+        IPostmenMessageHandler postmenMessageHandler,
+        string serviceAddress,
+        PostmanHelper postmanHelper,
+        SettingsWindowViewModel settingsWindowViewModel,
+        InfoWindowViewModel infoWindowViewModel)
+    {
+        Activator = new();
 
-	/// <summary>Возвращает взаимодействие с диалоговыми окнами.</summary>
-	/// <value>Взаимодействие с диалоговыми окнами.</value>
-	public DialogServiceInteractions DialogServiceInteractions { get; init; } = new();
+        _postmanHelper = postmanHelper;
+        _signalRClient = signalRClient;
+        _signalRClient.ChangeServiceStatusEvent += OnChangeServiceStatusAsync;
 
-	#endregion
+        Task.Run(async () => await _signalRClient.StartAsync(serviceAddress, _cancellationTokenSource.Token));
+        
+        SettingsCommand = ReactiveCommand.CreateFromTask(async () =>
+            await ShowGeneralSettingsWindowAsync(settingsWindowViewModel));
+        InfoCommand = ReactiveCommand.CreateFromTask(async () => 
+            await ShowWindowAboutProgramAsync(infoWindowViewModel));
 
-	#region .ctor
+        this.WhenActivated(d =>
+        {
+            _ = ActivateAsync(
+                d,
+                subscriptionClient,
+                postmenMessageHandler,
+                settingsWindowViewModel);
+        });
+    }
 
-	/// <summary>Создаёт экземпляр класса <see cref="MainWindowViewModel"/>.</summary>
-	/// <param name="signalRClient"><see cref="ISignalRClient"/>.</param>
-	/// <param name="subscriptionClient"><see cref="ISubscriptionClient"/>.</param>
-	/// <param name="postmenMessageHandler"><see cref="IPostmenMessageHandler"/>.</param>
-	/// <param name="serviceAddress">Адрес сервиса.</param>
-	/// <param name="postmanHelper">Данные об авторизованном почтальоне.</param>
-	/// <param name="settingsWindowViewModel">Модель представления окна настроек.</param>
-	/// <param name="infoWindowViewModel">Модель представления окна "О программе".</param>
-	public MainWindowViewModel(
-		ISignalRClient signalRClient,
-		ISubscriptionClient subscriptionClient,
-		IPostmenMessageHandler postmenMessageHandler,
-		string serviceAddress,
-		PostmanHelper postmanHelper,
-		SettingsWindowViewModel settingsWindowViewModel,
-		InfoWindowViewModel infoWindowViewModel)
-	{
-		Activator = new();
+    #endregion
 
-		_postmanHelper = postmanHelper;
-		_signalRClient = signalRClient;
-		_signalRClient.ChangeServiceStatusEvent += OnChangeServiceStatusAsync;
+    private async Task ActivateAsync(
+        Action<IDisposable> d,
+        ISubscriptionClient subscriptionClient,
+        IPostmenMessageHandler postmenMessageHandler,
+        SettingsWindowViewModel settingsWindowViewModel)
+    {
+        CurrentView = AuthorizationViewModel;
+        AuthorizationViewModel.SuccessfulAuthorizationEvent += OnSuccessfulAuthorization;
+        OrdersViewModel.ClearCurrentOrderEvent += OnClearingCurrentOrder;
+        ButtonsViewModel.ButtonClickedEvent += OnClickedButton;
+        settingsWindowViewModel.ChangeConfigurationEvent += OnChangeConfigurationAsync;
+        postmenMessageHandler.DeletedPostmanEvent += OnDeletedPostman;
 
-		Task.Run(async () => await _signalRClient.StartAsync(serviceAddress, _cancellationTokenSource.Token));
-		
-		SettingsCommand = ReactiveCommand.CreateFromTask(async () =>
-			await ShowGeneralSettingsWindowAsync(settingsWindowViewModel));
-		InfoCommand = ReactiveCommand.CreateFromTask(async () => 
-			await ShowWindowAboutProgramAsync(infoWindowViewModel));
+        await subscriptionClient.StartConsuming();
 
-		this.WhenActivated(async disposables =>
-		{
-			CurrentView = AuthorizationViewModel;
-			AuthorizationViewModel.SuccessfulAuthorizationEvent += OnSuccessfulAuthorization;
-			OrdersViewModel.ClearCurrentOrderEvent += OnClearingCurrentOrder;
-			ButtonsViewModel.ButtonClickedEvent += OnClickedButton;
-			settingsWindowViewModel.ChangeConfigurationEvent += OnChangeConfigurationAsync;
-			postmenMessageHandler.DeletedPostmanEvent += OnDeletedPostman;
+        d(Disposable.Create(() =>
+        {
+            AuthorizationViewModel.SuccessfulAuthorizationEvent -= OnSuccessfulAuthorization;
+            OrdersViewModel.ClearCurrentOrderEvent -= OnClearingCurrentOrder;
+            ButtonsViewModel.ButtonClickedEvent -= OnClickedButton;
+            settingsWindowViewModel.ChangeConfigurationEvent -= OnChangeConfigurationAsync;
+            postmenMessageHandler.DeletedPostmanEvent -= OnDeletedPostman;
 
-			await subscriptionClient.StartConsuming();
+            subscriptionClient.StopConsuming();
 
-			Disposable
-				.Create(async () =>
-				{
-					AuthorizationViewModel.SuccessfulAuthorizationEvent -= OnSuccessfulAuthorization;
-					OrdersViewModel.ClearCurrentOrderEvent -= OnClearingCurrentOrder;
-					ButtonsViewModel.ButtonClickedEvent -= OnClickedButton;
-					settingsWindowViewModel.ChangeConfigurationEvent -= OnChangeConfigurationAsync;
-					postmenMessageHandler.DeletedPostmanEvent -= OnDeletedPostman;
+            _signalRClient.ChangeServiceStatusEvent -= OnChangeServiceStatusAsync;
+            _ = CleanupAsync();
+        }));
+    }
 
-					subscriptionClient.StopConsuming();
+    private async Task CleanupAsync()
+    {
+        await _cancellationTokenSource.CancelAsync();
+        _cancellationTokenSource.Dispose();
+        await _signalRClient.DisposeAsync();
+    }
 
-					_signalRClient.ChangeServiceStatusEvent -= OnChangeServiceStatusAsync;
-					await _cancellationTokenSource.CancelAsync();
-					_cancellationTokenSource?.Dispose();
-					await _signalRClient.DisposeAsync();
-				})
-				.DisposeWith(disposables);
-		});
-	}
+    private async Task ShowGeneralSettingsWindowAsync(SettingsWindowViewModel settingsWindowViewModel) 
+        => await ShowSettingsWindow.Handle(settingsWindowViewModel);
 
-	#endregion
+    private async Task ShowWindowAboutProgramAsync(InfoWindowViewModel infoWindowViewModel) 
+        => await ShowInfoWindow.Handle(infoWindowViewModel);
 
-	#region Methods
+    private async Task HandleServiceStatusChangeAsync(bool isAvailableService)
+    {
+        await Dispatcher.UIThread.InvokeAsync(async () =>
+        {
+            IsEnabledComponents = isAvailableService;
 
-	private async Task ShowGeneralSettingsWindowAsync(SettingsWindowViewModel settingsWindowViewModel) 
-		=> await ShowSettingsWindow.Handle(settingsWindowViewModel);
+            await DialogServiceInteractions.ShowErrorMessage.Handle(new()
+            {
+                Title = isAvailableService ? "Attention" : "Error",
+                Message = isAvailableService
+                    ? "The service is available again. Restarting the application is recommended."
+                    : "Service is not available."
+            });
+        });
+    }
 
-	private async Task ShowWindowAboutProgramAsync(InfoWindowViewModel infoWindowViewModel) 
-		=> await ShowInfoWindow.Handle(infoWindowViewModel);
+    #region Handlers
 
-	private async Task HandleServiceStatusChangeAsync(bool isAvailableService)
-	{
-		await Dispatcher.UIThread.InvokeAsync(async () =>
-		{
-			IsEnabledComponents = isAvailableService;
+    private void OnSuccessfulAuthorization(object? sender, bool result)
+    {
+        CurrentView = OrdersViewModel;
+        ButtonsViewModel.SetButtonEnabled(new() 
+        { 
+            { "Profile", false },
+            { "Orders", true },
+            { "Current order", true }
+        });
+    }
 
-			await DialogServiceInteractions.ShowErrorMessage.Handle(new()
-			{
-				Title = isAvailableService ? "Attention" : "Error",
-				Message = isAvailableService
-					? "The service is available again. Restarting the application is recommended."
-					: "Service is not available."
-			});
-		});
-	}
+    private void OnClickedButton(object? sender, string buttonTitle)
+    {
+        if(buttonTitle == "Profile")
+        {
+            CurrentView = AuthorizationViewModel;
+        }
+        else if(buttonTitle == "Orders")
+        {
+            CurrentView = OrdersViewModel;
+        }
+        else
+        {
+            CurrentView = CurrentOrderViewModel;
+        }
+    }
 
-	#endregion
+    private void OnClearingCurrentOrder(object? sender, Guid orderId) => CurrentOrderViewModel.Clear();
 
-	#region Handlers
+    private async void OnChangeConfigurationAsync(object? sender, bool isChanged)
+    {
+        await DialogServiceInteractions.ShowQuestionMessage.Handle(new()
+        {
+            Title = "Warning",
+            Message = "Restart the application!"
+        });
 
-	private void OnSuccessfulAuthorization(object? sender, bool result)
-	{
-		CurrentView = OrdersViewModel;
-		ButtonsViewModel.SetButtonEnabled(new() 
-		{ 
-			{ "Profile", false },
-			{ "Orders", true },
-			{ "Current order", true }
-		});
-	}
+        await Task.Delay(3000);
 
-	private void OnClickedButton(object? sender, string buttonTitle)
-	{
-		if(buttonTitle == "Profile")
-		{
-			CurrentView = AuthorizationViewModel;
-		}
-		else if(buttonTitle == "Orders")
-		{
-			CurrentView = OrdersViewModel;
-		}
-		else
-		{
-			CurrentView = CurrentOrderViewModel;
-		}
-	}
+        Environment.Exit(0);
+    }
 
-	private void OnClearingCurrentOrder(object? sender, Guid orderId) => CurrentOrderViewModel.Clear();
+    private async void OnChangeServiceStatusAsync(object? sender, bool isAvailableService)
+    {
+        if(!IsEnabledComponents && isAvailableService)
+        {
+            if(_firstSignalRState)
+            {
+                await Dispatcher.UIThread.InvokeAsync(() => IsEnabledComponents = true);
+                return;
+            }
 
-	private async void OnChangeConfigurationAsync(object? sender, bool isChanged)
-	{
-		await DialogServiceInteractions.ShowQuestionMessage.Handle(new()
-		{
-			Title = "Warning",
-			Message = "Restart the application!"
-		});
+            await HandleServiceStatusChangeAsync(isAvailableService);
+            Log.Info("Service status is available.");
+        }
+        else if(IsEnabledComponents && !isAvailableService)
+        {
+            _firstSignalRState = false;
 
-		await Task.Delay(3000);
+            await HandleServiceStatusChangeAsync(isAvailableService);
+            Log.Error("Service is not available.");
+        }
+    }
 
-		Environment.Exit(0);
-	}
+    private async void OnDeletedPostman(object? sender, Guid deletedPostmanId)
+    {
+        if(deletedPostmanId == _postmanHelper.PostmanId)
+        {
+            await DialogServiceInteractions.ShowQuestionMessage.Handle(new()
+            {
+                Title = "Error",
+                Message = "Account has been deleted"
+            });
 
-	private async void OnChangeServiceStatusAsync(object? sender, bool isAvailableService)
-	{
-		if(!IsEnabledComponents && isAvailableService)
-		{
-			if(_firstSignalRState)
-			{
-				await Dispatcher.UIThread.InvokeAsync(() => IsEnabledComponents = true);
-				return;
-			}
+            await Task.Delay(3000);
 
-			await HandleServiceStatusChangeAsync(isAvailableService);
-			Log.Info("Service status is available.");
-		}
-		else if(IsEnabledComponents && !isAvailableService)
-		{
-			_firstSignalRState = false;
+            Environment.Exit(0);
+        }
+    }
 
-			await HandleServiceStatusChangeAsync(isAvailableService);
-			Log.Error("Service is not available.");
-		}
-	}
-
-	private async void OnDeletedPostman(object? sender, Guid deletedPostmanId)
-	{
-		if(deletedPostmanId == _postmanHelper.PostmanId)
-		{
-			await DialogServiceInteractions.ShowQuestionMessage.Handle(new()
-			{
-				Title = "Error",
-				Message = "Account has been deleted"
-			});
-
-			await Task.Delay(3000);
-
-			Environment.Exit(0);
-		}
-	}
-
-	#endregion
+    #endregion
 }

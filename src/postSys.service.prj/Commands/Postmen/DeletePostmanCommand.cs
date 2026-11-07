@@ -1,6 +1,5 @@
 using System;
-
-using PostSys.Service.Common.Cqrs.Core;
+using PostSys.Service.Cqrs.Core;
 
 namespace PostSys.Service.Commands.Postmen;
 

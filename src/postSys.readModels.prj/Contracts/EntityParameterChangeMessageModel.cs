@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Runtime.Serialization;
 using System.Text.Json.Serialization;
 
@@ -8,8 +8,6 @@ namespace PostSys.ReadModels.Contracts;
 [DataContract]
 public class EntityParameterChangeMessageModel
 {
-	#region Properties
-
 	/// <summary>Возвращает сущность, над которой была выполнена операция.</summary>
 	/// <value>Сущность, над которой была выполнена операция.</value>
 	[JsonPropertyName("entity")]
@@ -30,10 +28,6 @@ public class EntityParameterChangeMessageModel
 	[JsonPropertyName("value")]
 	public string Value { get; }
 
-	#endregion
-
-	#region .ctor
-
 	/// <summary>Создаёт экземпляр класса <see cref="EntityParameterChangeMessageModel"/>.</summary>
 	/// <param name="entity">Сущность, над которой была выполнена операция.</param>
 	/// <param name="action">Действие, выполненное над сущностью.</param>
@@ -46,6 +40,4 @@ public class EntityParameterChangeMessageModel
 		Id = id;
 		Value = value;
 	}
-
-	#endregion
 }

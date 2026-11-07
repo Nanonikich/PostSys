@@ -1,16 +1,14 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
-
 using HotChocolate.Subscriptions;
-
 using PostSys.Domain.Postmen;
 using PostSys.Domain.Postmen.Checkers;
 using PostSys.Domain.ValueObjects;
 using PostSys.ReadModels.Contracts;
 using PostSys.Service.Commands.Postmen;
-using PostSys.Service.Common.Cqrs.Core;
-using PostSys.Service.Common.Exceptions;
+using PostSys.Service.Cqrs.Core;
+using PostSys.Service.Exceptions;
 using PostSys.Service.Subscriptions;
 
 namespace PostSys.Service.CommandHandlers.Postmen;
@@ -20,41 +18,37 @@ namespace PostSys.Service.CommandHandlers.Postmen;
 /// <param name="checker"><see cref="IPostmanParametersChecker"/>.</param>
 /// <param name="topicEventSender"><see cref="ITopicEventSender"/>.</param>
 public class ChangePostmanEmailCommandHandler(
-	IPostmanRepository repository,
-	IPostmanParametersChecker checker,
-	ITopicEventSender topicEventSender)
-	: ICommandHandler<ChangePostmanEmailCommand, bool>
+    IPostmanRepository repository,
+    IPostmanParametersChecker checker,
+    ITopicEventSender topicEventSender)
+    : ICommandHandler<ChangePostmanEmailCommand, bool>
 {
-	#region Handlers
+    /// <inheritdoc/>
+    public async Task<bool> Handle(ChangePostmanEmailCommand command, CancellationToken cancellationToken)
+    {
+        var postman = await repository.FindAsync(command.Id, cancellationToken)
+            ?? throw new EntityNotFoundException("Postman", command.Id.ToString());
+        var emailResult = Email.Create(command.Email);
+        if(emailResult.IsFailure) throw new ArgumentException("Invalid email.", nameof(emailResult));
 
-	/// <inheritdoc/>
-	public async Task<bool> Handle(ChangePostmanEmailCommand command, CancellationToken cancellationToken)
-	{
-		var postman = await repository.FindAsync(command.Id, cancellationToken)
-			?? throw new EntityNotFoundException("Postman", command.Id.ToString());
-		var emailResult = Email.Create(command.Email);
-		if(emailResult.IsFailure) throw new ArgumentException("Invalid email.", nameof(emailResult));
+        try
+        {
+            await postman.ChangeEmailAsync(emailResult.Value, checker);
+            
+            await topicEventSender.SendAsync(
+                nameof(Subscription.OnEntityParameterChanged),
+                new EntityParameterChangeMessageModel(
+                    "postman",
+                    "changeEmail",
+                    command.Id,
+                    command.Email),
+                cancellationToken);
 
-		try
-		{
-			await postman.ChangeEmailAsync(emailResult.Value, checker);
-			
-			await topicEventSender.SendAsync(
-				nameof(Subscription.OnEntityParameterChanged),
-				new EntityParameterChangeMessageModel(
-					"postman",
-					"changeEmail",
-					command.Id,
-					command.Email),
-				cancellationToken);
-
-			return true;
-		}
-		catch(Exception)
-		{
-			throw;
-		}
-	}
-
-	#endregion
+            return true;
+        }
+        catch(Exception)
+        {
+            throw;
+        }
+    }
 }

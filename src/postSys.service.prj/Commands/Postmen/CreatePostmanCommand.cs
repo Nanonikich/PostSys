@@ -1,7 +1,6 @@
 using System;
-
 using PostSys.ReadModels.Helpers;
-using PostSys.Service.Common.Cqrs.Core;
+using PostSys.Service.Cqrs.Core;
 
 namespace PostSys.Service.Commands.Postmen;
 
@@ -11,7 +10,7 @@ namespace PostSys.Service.Commands.Postmen;
 /// <param name="Email">Email почтальона для доступа в систему.</param>
 /// <param name="Password">Пароль почтальона для доступа в систему.</param>
 public record CreatePostmanCommand(
-	Fullname Fullname,
-	Guid PackageId,
-	string Email,
-	string Password) : ICommand<Guid>;
+    Fullname Fullname,
+    Guid PackageId,
+    string Email,
+    string Password) : ICommand<Guid>;

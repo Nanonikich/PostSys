@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Runtime.Serialization;
 using System.Text.Json.Serialization;
 
@@ -8,8 +8,6 @@ namespace PostSys.ReadModels.Contracts;
 [DataContract]
 public class EntityDeletionMessageModel
 {
-	#region Properties
-
 	/// <summary>Возвращает сущность, над которой была выполнена операция.</summary>
 	/// <value>Сущность, над которой была выполнена операция.</value>
 	[JsonPropertyName("entity")]
@@ -20,10 +18,6 @@ public class EntityDeletionMessageModel
 	[JsonPropertyName("id")]
 	public Guid Id { get; }
 
-	#endregion
-
-	#region .ctor
-
 	/// <summary>Создаёт экземпляр класса <see cref="EntityDeletionMessageModel"/>.</summary>
 	/// <param name="entity">Сущность, над которой была выполнена операция.</param>
 	/// <param name="id">Идентификатор сущности.</param>
@@ -32,7 +26,4 @@ public class EntityDeletionMessageModel
 		Entity = entity;
 		Id = id;
 	}
-
-	#endregion
 }
-

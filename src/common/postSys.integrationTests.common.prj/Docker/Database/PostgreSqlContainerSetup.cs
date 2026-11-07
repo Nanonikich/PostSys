@@ -1,14 +1,10 @@
 using System;
 using System.ComponentModel.DataAnnotations;
 using System.Threading.Tasks;
-
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
-
 using Npgsql;
-
 using NUnit.Framework;
-
 using Testcontainers.PostgreSql;
 
 namespace PostSys.IntegrationTests.Common.Docker.Database;
@@ -38,114 +34,101 @@ namespace PostSys.IntegrationTests.Common.Docker.Database;
 /// </remarks>
 [SetUpFixture]
 public abstract class PostgreSqlContainerSetup<TEntryPoint, TDbContext>
-	where TEntryPoint : class where TDbContext : DbContext
+    where TEntryPoint : class where TDbContext : DbContext
 {
-	#region Data
+    private PostgreSqlContainer? _container;
+    private TestApplicationFactory<TEntryPoint>? _factory;
+    private MigrationPerformer<TDbContext>? _migrator;
 
-	private PostgreSqlContainer? _container;
-	private TestApplicationFactory<TEntryPoint>? _factory;
-	private MigrationPerformer<TDbContext>? _migrator;
+    /// <summary>Возвращает флаг необходимости запуска миграций.</summary>
+    protected virtual bool NeedMigrations { get; } = true;
 
-	#endregion
+    /// <summary>Инициализирует окружение SUT.</summary>
+    /// <value>Асинхронная операция.</value>
+    [OneTimeSetUp]
+    public async Task OneTimeSetUpAsync()
+    {
+        var (connectionString, containerConfiguration) = LoadConfiguration();
 
-	#region Properties
+        if(containerConfiguration?.UseContainer == true)
+        {
+            _container = BuildContainer(containerConfiguration);
+            await _container.StartAsync();
+            connectionString = _container.GetConnectionString();
+        }
 
-	/// <summary>Возвращает флаг необходимости запуска миграций.</summary>
-	protected virtual bool NeedMigrations { get; } = true;
+        if(string.IsNullOrEmpty(connectionString))
+            throw new InvalidOperationException(
+                "Строка подключения к БД не задана в конфигурации (секция ConnectionStrings__TestConnection).");
 
-	#endregion
+        _factory = new TestApplicationFactory<TEntryPoint>(connectionString);
 
-	#region Methods
+        if(NeedMigrations)
+        {
+            _migrator = new MigrationPerformer<TDbContext>(_factory.Services);
+            try
+            {
+                await _migrator.MigrateUpAsync();
+            }
+            catch(PostgresException ex)
+            {
+                Console.WriteLine($"Ошибка миграции: {ex.Message}");
+            }
+        }
 
-	/// <summary>Инициализирует окружение SUT.</summary>
-	/// <value>Асинхронная операция.</value>
-	[OneTimeSetUp]
-	public async Task OneTimeSetUpAsync()
-	{
-		var (connectionString, containerConfiguration) = LoadConfiguration();
+        SystemUnderTest.DataSourceConnectionString = connectionString;
+    }
 
-		if(containerConfiguration?.UseContainer == true)
-		{
-			_container = BuildContainer(containerConfiguration);
-			await _container.StartAsync();
-			connectionString = _container.GetConnectionString();
-		}
+    /// <summary>Деинициализирует окружение SUT.</summary>
+    /// <value>Асинхронная операция.</value>
+    [OneTimeTearDown]
+    public async Task OneTimeTearDownAsync()
+    {
+        if(_migrator != null) await _migrator.MigrateDownAsync();
 
-		if(string.IsNullOrEmpty(connectionString))
-			throw new InvalidOperationException(
-				"Строка подключения к БД не задана в конфигурации (секция ConnectionStrings__TestConnection).");
+        if(_factory != null) await _factory.DisposeAsync();
 
-		_factory = new TestApplicationFactory<TEntryPoint>(connectionString);
+        await CleanupContainerAsync();
+    }
 
-		if(NeedMigrations)
-		{
-			_migrator = new MigrationPerformer<TDbContext>(_factory.Services);
-			try
-			{
-				await _migrator.MigrateUpAsync();
-			}
-			catch(PostgresException ex)
-			{
-				Console.WriteLine($"Ошибка миграции: {ex.Message}");
-			}
-		}
+    private async Task CleanupContainerAsync()
+    {
+        if(_container != null)
+        {
+            await _container.StopAsync();
+            await _container.DisposeAsync();
+        }
+    }
 
-		SystemUnderTest.DataSourceConnectionString = connectionString;
-	}
+    private static PostgreSqlContainer BuildContainer(ContainerConfiguration configuration) =>
+        new PostgreSqlBuilder(configuration.ImageName).Build();
 
-	/// <summary>Деинициализирует окружение SUT.</summary>
-	/// <value>Асинхронная операция.</value>
-	[OneTimeTearDown]
-	public async Task OneTimeTearDownAsync()
-	{
-		if(_migrator != null) await _migrator.MigrateDownAsync();
+    private static (string?, ContainerConfiguration? containerConfiguration) LoadConfiguration()
+    {
+        var configuration = new ConfigurationBuilder().AddJsonFile("appsettings.json", false)
+                                                      .AddEnvironmentVariables()
+                                                      .Build();
 
-		if(_factory != null) await _factory.DisposeAsync();
+        var containerConfiguration = configuration.GetRequiredSection("DockerSettings")
+                                                  .Get<ContainerConfiguration>();
+        var connectionString = configuration.GetConnectionString("TestConnection");
+        return (connectionString, containerConfiguration);
+    }
 
-		await CleanupContainerAsync();
-	}
+    #region Type: ContainerConfiguration
 
-	private async Task CleanupContainerAsync()
-	{
-		if(_container != null)
-		{
-			await _container.StopAsync();
-			await _container.DisposeAsync();
-		}
-	}
+    private class ContainerConfiguration
+    {
+        /// <summary>Возвращает имя образа.</summary>
+        /// <value>Имя образа.</value>
+        [Required]
+        public string ImageName { get; init; } = "postgres:latest";
 
-	private static PostgreSqlContainer BuildContainer(ContainerConfiguration configuration) => new PostgreSqlBuilder()
-		.WithImage(configuration.ImageName)
-		.Build();
+        /// <summary>Возвращает значение, указывающее, что PostgreSQL для тестирования будет запущен в контейнере.</summary>
+        /// <value>Значение, указывающее, что PostgreSQL для тестирования будет запущен в контейнере.</value>
+        [Required]
+        public bool UseContainer { get; init; } = true;
+    }
 
-	private static (string?, ContainerConfiguration? containerConfiguration) LoadConfiguration()
-	{
-		var configuration = new ConfigurationBuilder().AddJsonFile("appsettings.json", false)
-													  .AddEnvironmentVariables()
-													  .Build();
-
-		var containerConfiguration = configuration.GetRequiredSection("DockerSettings")
-												  .Get<ContainerConfiguration>();
-		var connectionString = configuration.GetConnectionString("TestConnection");
-		return (connectionString, containerConfiguration);
-	}
-
-	#endregion
-
-	#region Type: ContainerConfiguration
-
-	private class ContainerConfiguration
-	{
-		/// <summary>Возвращает имя образа.</summary>
-		/// <value>Имя образа.</value>
-		[Required]
-		public string ImageName { get; init; } = "postgres:latest";
-
-		/// <summary>Возвращает значение, указывающее, что PostgreSQL для тестирования будет запущен в контейнере.</summary>
-		/// <value>Значение, указывающее, что PostgreSQL для тестирования будет запущен в контейнере.</value>
-		[Required]
-		public bool UseContainer { get; init; } = true;
-	}
-
-	#endregion
+    #endregion
 }
