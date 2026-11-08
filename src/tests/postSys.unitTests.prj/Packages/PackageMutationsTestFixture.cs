@@ -65,7 +65,7 @@ public class PackageMutationsTestFixture
         var package = await PackageTestHelper.CreatePackageAsync();
 
         // Act & Assert
-        Assert.Throws<ArgumentNullException>(() => package.ChangeAddress(null));
+        Assert.Throws<ArgumentNullException>(() => package.ChangeAddress(null!));
     }
 
     [Test]

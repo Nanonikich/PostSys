@@ -1,13 +1,18 @@
 using System;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using PostSys.Application.Abstractions;
+using PostSys.Application.Abstractions.Queries;
+using PostSys.Dal.Events;
 using PostSys.Dal.Extensions;
 using PostSys.Dal.Persistence;
 using PostSys.Dal.Persistence.Clients;
 using PostSys.Dal.Persistence.Packages;
 using PostSys.Dal.Persistence.Postmen;
 using PostSys.Dal.ReadModel;
+using PostSys.Dal.ReadModel.Queries;
 using PostSys.Dal.Services;
+using PostSys.Domain.Abstractions;
 using PostSys.Domain.Clients;
 using PostSys.Domain.Packages;
 using PostSys.Domain.Packages.Checkers;
@@ -28,7 +33,6 @@ public static class DataStoragesExtensions
         ArgumentException.ThrowIfNullOrWhiteSpace(databaseConnectionString);
         serviceCollection
             .AddDbContextPool<WriteDbContext>(SetupOptions)
-            .AddPooledDbContextFactory<ReadDbContext>(SetupOptions)
             .AddDbContextPool<ReadDbContext>(SetupOptions)
             .AddUnitOfWork<WriteDbContext>()
             .AddRepositories()
@@ -53,5 +57,10 @@ public static class DataStoragesExtensions
     private static IServiceCollection AddServices(this IServiceCollection serviceCollection)
         => serviceCollection
             .AddScoped<IPostmanParametersChecker, PostmanParametersChecker>()
-            .AddScoped<IPackageParametersChecker, PackageParametersChecker>();
+            .AddScoped<IPackageParametersChecker, PackageParametersChecker>()
+            .AddSingleton<IPasswordHasher, PasswordHasher>()
+            .AddScoped<IDomainEventDispatcher, DomainEventDispatcher>()
+            .AddScoped<IClientQueries, ClientQueries>()
+            .AddScoped<IPackageQueries, PackageQueries>()
+            .AddScoped<IPostmanQueries, PostmanQueries>();
 }

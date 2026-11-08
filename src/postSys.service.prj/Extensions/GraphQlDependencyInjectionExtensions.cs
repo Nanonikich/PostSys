@@ -1,5 +1,5 @@
+using System;
 using HotChocolate.Execution.Configuration;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using PostSys.Service.GraphQL;
 using PostSys.Service.Subscriptions;
@@ -11,15 +11,11 @@ public static class GraphQlDependencyInjectionExtensions
 {
     /// <summary>Настраивает и регистрирует зависимости для использования GraphQL.</summary>
     /// <param name="collection">Объект <see cref="IServiceCollection"/>.</param>
-    /// <typeparam name="TDbContext">Тип контекста БД.</typeparam>
     /// <returns>Объект <see cref="IRequestExecutorBuilder"/>.</returns>
-    /// <remarks>При подключении к проекту, добавить .AddServiceTypes().</remarks>
-    public static IRequestExecutorBuilder AddGraphQl<TDbContext>(this IServiceCollection collection)
-        where TDbContext : DbContext
+    public static IRequestExecutorBuilder AddGraphQl(this IServiceCollection collection)
     {
         return collection
             .AddGraphQLServer()
-            .RegisterDbContextFactory<TDbContext>()
             .AddErrorFilter<GraphQlErrorFilter>()
             .AddFiltering()
             .AddSorting()
@@ -30,11 +26,15 @@ public static class GraphQlDependencyInjectionExtensions
             .AddserviceTypes()
             .ModifyPagingOptions(pagingOptions =>
             {
-                pagingOptions.DefaultPageSize = 1073741823;
-                pagingOptions.MaxPageSize = 1073741823;
+                pagingOptions.DefaultPageSize = 50;
+                pagingOptions.MaxPageSize = 500;
                 pagingOptions.IncludeTotalCount = true;
             })
             .ConfigureSchema(sb => sb.ModifyOptions(opts => opts.StrictValidation = false))
-            .ModifyRequestOptions(options => options.IncludeExceptionDetails = true);
+            .ModifyRequestOptions(options =>
+            {
+                options.IncludeExceptionDetails = true;
+                options.ExecutionTimeout = TimeSpan.FromSeconds(30);
+            });
     }
 }

@@ -9,8 +9,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="HotChocolate" />
     <PackageReference Include="HotChocolate.Abstractions" />
+    <PackageReference Include="HotChocolate.AspNetCore" />
     <PackageReference Include="HotChocolate.Execution.Abstractions" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
     <PackageReference Include="Microsoft.Build.CopyOnWrite">
@@ -20,6 +20,8 @@
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="Moq" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <PackageReference Include="NUnit" />
+    <PackageReference Include="NUnit3TestAdapter" />
     <PackageReference Include="Respawn" />
     <PackageReference Include="Snapshooter.NUnit" />
     <PackageReference Include="Testcontainers.PostgreSql" />
@@ -33,10 +35,6 @@
     <Content Include="appsettings.json">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>
-  </ItemGroup>
-
-  <ItemGroup>
-    <Folder Include="Api\Clients\__snapshots__\" />
   </ItemGroup>
 
 </Project>

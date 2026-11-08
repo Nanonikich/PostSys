@@ -1,14 +1,13 @@
-using CSharpFunctionalExtensions;
 using PostSys.Common.Data;
-using PostSys.Domain.Clients;
+using PostSys.Domain.Abstractions;
+using PostSys.Domain.Events;
 using PostSys.Domain.Packages.Checkers;
-using PostSys.Domain.Postmen;
 using PostSys.Domain.ValueObjects;
 
 namespace PostSys.Domain.Packages;
 
-/// <summary>Модель, описывающая посылку.</summary>
-public class Package : Entity<Guid>, ISoftDelete
+/// <summary>Агрегат посылки.</summary>
+public class Package : AggregateRoot, ISoftDelete
 {
     #region Properties
 
@@ -36,14 +35,6 @@ public class Package : Entity<Guid>, ISoftDelete
     /// <value>Флаг удаления посылки.</value>
     public bool IsDeleted { get; private set; }
 
-    /// <summary>Возвращает или задаёт навигационное свойство связи с клиентом.</summary>
-    /// <value>Навигационное свойство связи с клиентом.</value>
-    public Client Client { get; } = null!;
-
-    /// <summary>Возвращает или задаёт навигационное свойство связи с почтальоном.</summary>
-    /// <value>Навигационное свойство связи с почтальоном.</value>
-    public Postman Postman { get; } = null!;
-
     #endregion
 
     /// <summary>Конструктор по умолчанию.</summary>
@@ -62,6 +53,7 @@ public class Package : Entity<Guid>, ISoftDelete
         Guid packageClientId,
         Guid packagePostmanId)
     {
+        Id = Guid.NewGuid();
         Dimensions = dimensions ?? throw new ArgumentNullException(nameof(dimensions));
         Address = address ?? throw new ArgumentNullException(nameof(address));
         Status = status ?? throw new ArgumentNullException(nameof(status));
@@ -92,12 +84,9 @@ public class Package : Entity<Guid>, ISoftDelete
         if(!await checker.CheckExistenceOfPostmanAsync(packagePostmanId))
             throw new ArgumentException("Postman does not exist!");
 
-        return new(
-            dimensions,
-            address,
-            status,
-            packageClientId,
-            packagePostmanId);
+        var package = new Package(dimensions, address, status, packageClientId, packagePostmanId);
+        package.Raise(new PackageCreated(package.Id));
+        return package;
     }
 
     /// <summary>Изменяет данные о посылке.</summary>
@@ -106,29 +95,40 @@ public class Package : Entity<Guid>, ISoftDelete
     /// <param name="checker"><see cref="IPackageParametersChecker"/>.</param>
     public async Task ChangeAsync(Guid clientId, Guid postmanId, IPackageParametersChecker checker)
     {
-        if(!await checker.CheckExistenceOfClientAsync(clientId)) throw new ArgumentException("Client does not exist!");
+        if (!await checker.CheckExistenceOfClientAsync(clientId))
+            throw new ArgumentException("Client does not exist!");
 
-        if(!await checker.CheckExistenceOfPostmanAsync(postmanId))
+        if (!await checker.CheckExistenceOfPostmanAsync(postmanId))
             throw new ArgumentException("Postman does not exist!");
 
         PackageClientId = clientId;
         PackagePostmanId = postmanId;
+        Raise(new PackageAssignmentsChanged(Id, clientId, postmanId));
     }
 
     /// <summary>Изменяет параметры посылки.</summary>
     /// <param name="newDimensions">Новые параметры посылки.</param>
     public void ChangeDimensions(Dimensions newDimensions)
-        => Dimensions = newDimensions ?? throw new ArgumentNullException(nameof(newDimensions));
+    {
+        Dimensions = newDimensions ?? throw new ArgumentNullException(nameof(newDimensions));
+        Raise(new PackageDimensionsChanged(Id, Dimensions));
+    }
 
     /// <summary>Изменяет адрес посылки.</summary>
     /// <param name="newAddress">Новый адрес посылки.</param>
     public void ChangeAddress(Address newAddress)
-        => Address = newAddress ?? throw new ArgumentNullException(nameof(newAddress));
+    {
+        Address = newAddress ?? throw new ArgumentNullException(nameof(newAddress));
+        Raise(new PackageAddressChanged(Id, Address));
+    }
 
     /// <summary>Изменяет статус посылки.</summary>
     /// <param name="newStatus">Новый статус посылки.</param>
     public void ChangeStatus(PackageStatus newStatus)
-        => Status = newStatus ?? throw new ArgumentNullException(nameof(newStatus));
+    {
+        Status = newStatus ?? throw new ArgumentNullException(nameof(newStatus));
+        Raise(new PackageStatusChanged(Id, Status));
+    }
 
     #region ISoftDelete
 
@@ -136,13 +136,12 @@ public class Package : Entity<Guid>, ISoftDelete
     /// <returns>Удалось ли выполнить операцию удаления.</returns>
     public bool Delete()
     {
-        if(!IsDeleted)
-        {
-            IsDeleted = true;
-            return true;
-        }
-        
-        return false;
+        if (IsDeleted)
+            return false;
+
+        IsDeleted = true;
+        Raise(new PackageDeleted(Id));
+        return true;
     }
 
     #endregion

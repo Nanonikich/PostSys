@@ -4,8 +4,9 @@ using System.Threading.Tasks;
 using HotChocolate;
 using HotChocolate.Types;
 using MediatR;
+using PostSys.Application.Commands.Clients;
+using PostSys.Application.Contracts;
 using PostSys.ReadModels.Helpers;
-using PostSys.Service.Commands.Clients;
 using PostSys.Service.GraphQL.Attributes;
 
 namespace PostSys.Service.Api.Clients;
@@ -27,7 +28,9 @@ public static class Mutations
         [Service] ISender sender,
         CancellationToken cancellationToken)
     {
-        return sender.Send(new CreateClientCommand(fullname, phoneNumber), cancellationToken);
+        return sender.Send(
+            new CreateClientCommand(ToDto(fullname), phoneNumber),
+            cancellationToken);
     }
 
     /// <summary>Обновляет данные об имени клиента.</summary>
@@ -37,13 +40,13 @@ public static class Mutations
     /// <param name="cancellationToken">Токен отмены.</param>
     /// <returns>Успешность выполнения запроса.</returns>
     [UseSuccessMutationConvention]
-    public static async Task<bool> ChangeClientFullnameAsync(
+    public static Task<bool> ChangeClientFullnameAsync(
         Guid id,
         Fullname fullname,
         [Service] ISender sender,
         CancellationToken cancellationToken)
     {
-        return await sender.Send(new ChangeClientFullnameCommand(id, fullname), cancellationToken);
+        return sender.Send(new ChangeClientFullnameCommand(id, ToDto(fullname)), cancellationToken);
     }
 
     /// <summary>Обновляет номер телефона клиента.</summary>
@@ -53,13 +56,13 @@ public static class Mutations
     /// <param name="cancellationToken">Токен отмены.</param>
     /// <returns>Успешность выполнения запроса.</returns>
     [UseSuccessMutationConvention]
-    public static async Task<bool> ChangeClientPhoneNumberAsync(
+    public static Task<bool> ChangeClientPhoneNumberAsync(
         Guid id,
         string phoneNumber,
         [Service] ISender sender,
         CancellationToken cancellationToken)
     {
-        return await sender.Send(new ChangeClientPhoneNumberCommand(id, phoneNumber), cancellationToken);
+        return sender.Send(new ChangeClientPhoneNumberCommand(id, phoneNumber), cancellationToken);
     }
 
     /// <summary>Удаляет клиента.</summary>
@@ -68,11 +71,14 @@ public static class Mutations
     /// <param name="cancellationToken">Токен отмены.</param>
     /// <returns>Успешность выполнения запроса.</returns>
     [UseSuccessMutationConvention]
-    public static async Task<bool> DeleteClientAsync(
+    public static Task<bool> DeleteClientAsync(
         Guid id,
         [Service] ISender sender,
         CancellationToken cancellationToken)
     {
-        return await sender.Send(new DeleteClientCommand(id), cancellationToken);
+        return sender.Send(new DeleteClientCommand(id), cancellationToken);
     }
+
+    private static FullnameDto ToDto(Fullname fullname) =>
+        new(fullname.Surname, fullname.Name, fullname.Patronymic);
 }

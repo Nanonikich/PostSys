@@ -18,11 +18,8 @@
 
   <ItemGroup>
     <PackageReference Include="AspNetCore.HealthChecks.NpgSql" />
-    <PackageReference Include="HotChocolate" />
     <PackageReference Include="HotChocolate.AspNetCore" />
     <PackageReference Include="HotChocolate.Data" />
-    <PackageReference Include="HotChocolate.Data.EntityFramework" />
-    <PackageReference Include="HotChocolate.Execution.Abstractions" />
     <PackageReference Include="HotChocolate.Types.Analyzers" />
     <PackageReference Include="HotChocolate.Types.OffsetPagination" />
     <PackageReference Include="MediatR" />
@@ -36,11 +33,11 @@
     </PackageReference>
     <PackageReference Include="Microsoft.VisualStudio.Azure.Containers.Tools.Targets" />
     <PackageReference Include="NLog.Web.AspNetCore" />
-    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\common\postSys.framework.common.prj\postSys.framework.common.csproj" />
+    <ProjectReference Include="..\postSys.application.prj\postSys.application.csproj" />
     <ProjectReference Include="..\postSys.dal.prj\postSys.dal.csproj" />
   </ItemGroup>
 

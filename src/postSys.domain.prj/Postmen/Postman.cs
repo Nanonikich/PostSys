@@ -1,13 +1,13 @@
-using CSharpFunctionalExtensions;
 using PostSys.Common.Data;
-using PostSys.Domain.Packages;
+using PostSys.Domain.Abstractions;
+using PostSys.Domain.Events;
 using PostSys.Domain.Postmen.Checkers;
 using PostSys.Domain.ValueObjects;
 
 namespace PostSys.Domain.Postmen;
 
-/// <summary>Модель, описывающая почтальона.</summary>
-public class Postman : Entity<Guid>, ISoftDelete
+/// <summary>Агрегат почтальона.</summary>
+public class Postman : AggregateRoot, ISoftDelete
 {
     #region Properties
 
@@ -23,17 +23,13 @@ public class Postman : Entity<Guid>, ISoftDelete
     /// <value>Email почтальона для доступа в систему.</value>
     public Email Email { get; private set; } = null!;
 
-    /// <summary>Возвращает или задаёт пароль почтальона для доступа в систему.</summary>
-    /// <value>Пароль почтальона для доступа в систему.</value>
-    public Password Password { get; private set; } = null!;
+    /// <summary>Возвращает или задаёт хеш пароля.</summary>
+    /// <value>Хеш пароля.</value>
+    public PasswordHash Password { get; private set; } = null!;
 
     /// <summary>Возвращает или задаёт флаг удаления почтальона.</summary>
     /// <value>Флаг удаления почтальона.</value>
     public bool IsDeleted { get; private set; }
-
-    /// <summary>Возвращает или задаёт навигационное свойство для связи с посылками.</summary>
-    /// <value>Навигационное свойство для связи с посылками.</value>
-    public ICollection<Package> Packages { get; private set; } = [];
 
     #endregion
 
@@ -49,8 +45,9 @@ public class Postman : Entity<Guid>, ISoftDelete
         Fullname fullname,
         Guid postmanPackageId,
         Email email,
-        Password password)
+        PasswordHash password)
     {
+        Id = Guid.NewGuid();
         Fullname = fullname ?? throw new ArgumentNullException(nameof(fullname));
         PostmanPackageId = postmanPackageId;
         Email = email ?? throw new ArgumentNullException(nameof(email));
@@ -69,7 +66,7 @@ public class Postman : Entity<Guid>, ISoftDelete
         Fullname fullname,
         Guid packageId,
         Email email,
-        Password password,
+        PasswordHash password,
         IPostmanParametersChecker checker)
     {
         if(packageId != Guid.Empty && !await checker.CheckExistenceOfPackageAsync(packageId))
@@ -78,10 +75,12 @@ public class Postman : Entity<Guid>, ISoftDelete
         if(!await checker.CheckPackageIsNotInOperationAsync(packageId))
             throw new ArgumentException("Package is in the work of another postman!");
 
-        if(!await checker.CheckUniqueEmailAsync(email.Value))
+        if (!await checker.CheckUniqueEmailAsync(email.Value))
             throw new ArgumentException("Email must be unique!");
 
-        return new(fullname, packageId, email, password);
+        var postman = new Postman(fullname, packageId, email, password);
+        postman.Raise(new PostmanCreated(postman.Id));
+        return postman;
     }
 
     /// <summary>Изменяет данные почтальона.</summary>
@@ -96,12 +95,16 @@ public class Postman : Entity<Guid>, ISoftDelete
             throw new ArgumentException("Package is in the work of another postman!");
 
         PostmanPackageId = newPackageId;
+        Raise(new PostmanPackageChanged(Id, newPackageId));
     }
 
     /// <summary>Изменяет имя почтальона.</summary>
     /// <param name="newFullname">Новые данные об имени почтальона.</param>
     public void ChangeFullname(Fullname newFullname)
-        => Fullname = newFullname ?? throw new ArgumentNullException(nameof(newFullname));
+    {
+        Fullname = newFullname ?? throw new ArgumentNullException(nameof(newFullname));
+        Raise(new PostmanFullnameChanged(Id, Fullname));
+    }
 
     /// <summary>Изменяет Email почтальона.</summary>
     /// <param name="newEmail">Новый Email.</param>
@@ -114,12 +117,16 @@ public class Postman : Entity<Guid>, ISoftDelete
             throw new ArgumentException("Email must be unique!");
 
         Email = newEmail;
+        Raise(new PostmanEmailChanged(Id, Email.Value));
     }
 
     /// <summary>Изменяет пароль почтальона.</summary>
     /// <param name="newPassword">Новый пароль почтальона.</param>
-    public void ChangePassword(Password newPassword)
-        => Password = newPassword ?? throw new ArgumentNullException(nameof(newPassword));
+    public void ChangePassword(PasswordHash newPassword)
+    {
+        Password = newPassword ?? throw new ArgumentNullException(nameof(newPassword));
+        Raise(new PostmanPasswordChanged(Id));
+    }
 
     #region ISoftDelete
 
@@ -127,13 +134,12 @@ public class Postman : Entity<Guid>, ISoftDelete
     /// <returns>Удалось ли выполнить операцию удаления.</returns>
     public bool Delete()
     {
-        if(!IsDeleted)
-        {
-            IsDeleted = true;
-            return true;
-        }
-        
-        return false;
+        if (IsDeleted)
+            return false;
+
+        IsDeleted = true;
+        Raise(new PostmanDeleted(Id));
+        return true;
     }
 
     #endregion

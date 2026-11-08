@@ -4,8 +4,9 @@ using System.Threading.Tasks;
 using HotChocolate;
 using HotChocolate.Types;
 using MediatR;
+using PostSys.Application.Commands.Postmen;
+using PostSys.Application.Contracts;
 using PostSys.ReadModels.Helpers;
-using PostSys.Service.Commands.Postmen;
 using PostSys.Service.GraphQL.Attributes;
 
 namespace PostSys.Service.Api.Postmen;
@@ -27,11 +28,13 @@ public static class Mutations
         Fullname fullname,
         Guid packageId,
         string email,
-        string password, 
+        string password,
         [Service] ISender sender,
         CancellationToken cancellationToken)
     {
-        return sender.Send(new CreatePostmanCommand(fullname, packageId, email, password), cancellationToken);
+        return sender.Send(
+            new CreatePostmanCommand(ToDto(fullname), packageId, email, password),
+            cancellationToken);
     }
 
     /// <summary>Обновляет данные почтальона.</summary>
@@ -41,13 +44,13 @@ public static class Mutations
     /// <param name="cancellationToken">Токен отмены.</param>
     /// <returns>Успешность выполнения запроса.</returns>
     [UseSuccessMutationConvention]
-    public static async Task<bool> ChangePostmanAsync(
+    public static Task<bool> ChangePostmanAsync(
         Guid id,
         Guid postmanPackageId,
         [Service] ISender sender,
         CancellationToken cancellationToken)
     {
-        return await sender.Send(new ChangePostmanCommand(id, postmanPackageId), cancellationToken);
+        return sender.Send(new ChangePostmanCommand(id, postmanPackageId), cancellationToken);
     }
 
     /// <summary>Обновляет данные об имени почтальона.</summary>
@@ -57,13 +60,13 @@ public static class Mutations
     /// <param name="cancellationToken">Токен отмены.</param>
     /// <returns>Успешность выполнения запроса.</returns>
     [UseSuccessMutationConvention]
-    public static async Task<bool> ChangePostmanFullnameAsync(
-        Guid id, 
+    public static Task<bool> ChangePostmanFullnameAsync(
+        Guid id,
         Fullname fullname,
         [Service] ISender sender,
         CancellationToken cancellationToken)
     {
-        return await sender.Send(new ChangePostmanFullnameCommand(id, fullname), cancellationToken);
+        return sender.Send(new ChangePostmanFullnameCommand(id, ToDto(fullname)), cancellationToken);
     }
 
     /// <summary>Обновляет Email почтальона.</summary>
@@ -73,13 +76,13 @@ public static class Mutations
     /// <param name="cancellationToken">Токен отмены.</param>
     /// <returns>Успешность выполнения запроса.</returns>
     [UseSuccessMutationConvention]
-    public static async Task<bool> ChangePostmanEmailAsync(
+    public static Task<bool> ChangePostmanEmailAsync(
         Guid id,
         string email,
         [Service] ISender sender,
         CancellationToken cancellationToken)
     {
-        return await sender.Send(new ChangePostmanEmailCommand(id, email), cancellationToken);
+        return sender.Send(new ChangePostmanEmailCommand(id, email), cancellationToken);
     }
 
     /// <summary>Обновляет пароль почтальона.</summary>
@@ -89,13 +92,13 @@ public static class Mutations
     /// <param name="cancellationToken">Токен отмены.</param>
     /// <returns>Успешность выполнения запроса.</returns>
     [UseSuccessMutationConvention]
-    public static async Task<bool> ChangePostmanPasswordAsync(
+    public static Task<bool> ChangePostmanPasswordAsync(
         Guid id,
         string password,
         [Service] ISender sender,
         CancellationToken cancellationToken)
     {
-        return await sender.Send(new ChangePostmanPasswordCommand(id, password), cancellationToken);
+        return sender.Send(new ChangePostmanPasswordCommand(id, password), cancellationToken);
     }
 
     /// <summary>Удаляет почтальона.</summary>
@@ -104,11 +107,14 @@ public static class Mutations
     /// <param name="cancellationToken">Токен отмены.</param>
     /// <returns>Успешность выполнения запроса.</returns>
     [UseSuccessMutationConvention]
-    public static async Task<bool> DeletePostmanAsync(
+    public static Task<bool> DeletePostmanAsync(
         Guid id,
         [Service] ISender sender,
         CancellationToken cancellationToken)
     {
-        return await sender.Send(new DeletePostmanCommand(id), cancellationToken);
+        return sender.Send(new DeletePostmanCommand(id), cancellationToken);
     }
+
+    private static FullnameDto ToDto(Fullname fullname) =>
+        new(fullname.Surname, fullname.Name, fullname.Patronymic);
 }

@@ -1,7 +1,9 @@
 using System;
+using System.Linq;
 using CSharpFunctionalExtensions;
 using NUnit.Framework;
 using PostSys.Domain.Clients;
+using PostSys.Domain.Events;
 using PostSys.Domain.ValueObjects;
 
 namespace PostSys.UnitTests.Clients;
@@ -19,8 +21,20 @@ public class ClientMutationsTestFixture
 
         // Act & Assert
         Assert.Throws<ArgumentNullException>(() => Client.Create(
-            null,
+            null!,
             phoneNumber.Value));
+    }
+
+    [Test]
+    [Description("Проверяет, что при создании клиента поднимается доменное событие.")]
+    public void Create_client_raises_domain_event()
+    {
+        // Arrange
+        var client = ClientTestHelper.CreateClient();
+
+        // Act & Assert
+        Assert.That(client.DomainEvents.OfType<ClientCreated>().Any(), Is.True);
+        Assert.That(client.Id, Is.Not.EqualTo(Guid.Empty));
     }
 
     [Test]

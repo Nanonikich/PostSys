@@ -1,14 +1,12 @@
 using System;
-using System.Reflection;
-using System.Threading.Tasks;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using NLog.Web;
+using PostSys.Application.Extensions;
 using PostSys.Dal.Extensions;
-using PostSys.Dal.ReadModel;
 using PostSys.Framework.Common;
 using PostSys.Framework.Common.Logging;
 using PostSys.Service.Contracts;
@@ -32,9 +30,9 @@ services
     .AddHealthChecks()
     .AddNpgSql(databaseConnectionString, tags: [ HealthChecksConstants.ReadinessTag ]);
 
-services.AddCqrs(assemblies: Assembly.GetExecutingAssembly());
+services.AddCqrs(typeof(ApplicationServiceCollectionExtensions).Assembly);
 services.AddDatabase(databaseConnectionString);
-services.AddGraphQl<ReadDbContext>();
+services.AddGraphQl();
 
 ConfigureCors(services);
 
@@ -42,15 +40,14 @@ var app = builder.Build();
 
 var hubContext = app.Services.GetRequiredService<IHubContext<NotificationHub>>();
 var lifetime = app.Services.GetRequiredService<IHostApplicationLifetime>();
-lifetime.ApplicationStarted.Register(() => Task.Run(async () => await hubContext.Clients.All.SendAsync("ReceiveServiceStatus", true)));
-lifetime.ApplicationStopping.Register(() => Task.Run(async() => await hubContext.Clients.All.SendAsync("ReceiveServiceStatus", false)));
+lifetime.ApplicationStarted.Register(() => _ = hubContext.Clients.All.SendAsync("ReceiveServiceStatus", true));
+lifetime.ApplicationStopping.Register(() => _ = hubContext.Clients.All.SendAsync("ReceiveServiceStatus", false));
 
 app.MapHealthChecks("/health");
 app.UseCors();
 app.UseWebSockets();
 app.MapGraphQL();
 app.MapHub<NotificationHub>("/notificationHub");
-app.UseRouting();
 app.Run();
 
 
@@ -58,9 +55,9 @@ void ConfigureCors(IServiceCollection services)
 {
     services.AddCors(options =>
     {
-        options.AddDefaultPolicy(builder =>
+        options.AddDefaultPolicy(policy =>
         {
-            builder
+            policy
                 .AllowAnyMethod()
                 .AllowAnyHeader()
                 .SetIsOriginAllowed(_ => true)
