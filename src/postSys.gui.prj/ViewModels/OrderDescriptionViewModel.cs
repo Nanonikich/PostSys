@@ -27,8 +27,7 @@ public class OrderDescriptionViewModel : ViewModelBase, IActivatableViewModel
 
     #region Commands
 
-    /// <summary>Возвращает команду кнопки выбора заказа.</summary>
-    /// <value>Команда кнопки выбора заказа.</value>
+    /// <summary>Команда кнопки выбора заказа.</summary>
     public ICommand SelectOrderCommand { get; }
 
     #endregion
@@ -36,52 +35,45 @@ public class OrderDescriptionViewModel : ViewModelBase, IActivatableViewModel
     /// <inheritdoc/>
     public ViewModelActivator Activator { get; }
 
-    /// <summary>Возвращает или задаёт флаг выбранной почтальоном посылки.</summary>
-    /// <value>Флаг выбранной почтальоном посылки.</value>
+    /// <summary>Флаг выбранной почтальоном посылки.</summary>
     public bool IsCurrent { get; private set; }
 
-    /// <summary>Возвращает или задаёт идентификатор посылки.</summary>
-    /// <value>Идентификатор посылки.</value>
+    /// <summary>Идентификатор посылки.</summary>
     public Guid PackageId
     {
         get => _packageId;
         set => this.RaiseAndSetIfChanged(ref _packageId, value);
     }
 
-    /// <summary>Возвращает или задаёт путь к изображению посылки.</summary>
-    /// <value>Путь к изображению посылки.</value>
+    /// <summary>Путь к изображению посылки.</summary>
     public string ImagePath
     {
         get => _imagePath;
         set => this.RaiseAndSetIfChanged(ref _imagePath, value);
     }
 
-    /// <summary>Возвращает или задаёт адрес, по которому находится клиент.</summary>
-    /// <value>Адрес, по которому находится клиент.</value>
+    /// <summary>Адрес, по которому находится клиент.</summary>
     public string Address
     {
         get => _address;
         set => this.RaiseAndSetIfChanged(ref _address, value);
     }
 
-    /// <summary>Возвращает или задаёт адрес, идентификатор клиента.</summary>
-    /// <value>Идентификатор клиента.</value>
+    /// <summary>Идентификатор клиента.</summary>
     public ClientOfOrderHelper ClientInfo
     {
         get => _clientInfo;
         set => this.RaiseAndSetIfChanged(ref _clientInfo, value);
     }
 
-    /// <summary>Возвращает или задаёт статус заказа.</summary>
-    /// <value>Статус заказа.</value>
+    /// <summary>Статус заказа.</summary>
     public PackageStatus Status
     {
         get => _status;
         set => this.RaiseAndSetIfChanged(ref _status, value);
     }
 
-    /// <summary>Возвращает или задаёт уведомление об ошибке.</summary>
-    /// <value>Уведомление об ошибке.</value>
+    /// <summary>Уведомление об ошибке.</summary>
     public Interaction<MessageContent, bool> ShowErrorMessage { get; set; } = new();
 
     #endregion

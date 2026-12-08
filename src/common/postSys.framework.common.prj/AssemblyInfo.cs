@@ -7,16 +7,13 @@ namespace PostSys.Framework.Common;
 /// <param name="assembly">Сборка, по которой собирается информация.</param>
 public class AssemblyInfo(Assembly assembly)
 {
-    /// <summary>Возвращает информацию о сборке, содержащей точку входа.</summary>
-    /// <value>Информация о сборке, содержащей точку входа.</value>
+    /// <summary>Информация о сборке, содержащей точку входа.</summary>
     public static AssemblyInfo EntryAssembly { get; } = FromEntryAssembly();
 
-    /// <summary>Возвращает сборку, по которой собирается информация.</summary>
-    /// <value>Сборка, по которой собирается информация.</value>
+    /// <summary>Сборка, по которой собирается информация.</summary>
     public Assembly Assembly { get; } = assembly;
 
-    /// <summary>Возвращает версию сборки.</summary>
-    /// <value>Версия сборки.</value>
+    /// <summary>Версия сборки.</summary>
     public Version? Version => Assembly.GetName().Version;
 
     /// <summary>Возвращает информацию о сборке, из которой вызывается данный метод.</summary>

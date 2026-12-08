@@ -8,22 +8,20 @@ namespace PostSys.ReadModels.Contracts;
 [DataContract]
 public class EntityDeletionMessageModel
 {
-	/// <summary>Возвращает сущность, над которой была выполнена операция.</summary>
-	/// <value>Сущность, над которой была выполнена операция.</value>
-	[JsonPropertyName("entity")]
-	public string Entity { get; }
+    /// <summary>Сущность, над которой была выполнена операция.</summary>
+    [JsonPropertyName("entity")]
+    public string Entity { get; }
 
-	/// <summary>Возвращает идентификатор сущности.</summary>
-	/// <value>Идентификатор сущности.</value>
-	[JsonPropertyName("id")]
-	public Guid Id { get; }
+    /// <summary>Идентификатор сущности.</summary>
+    [JsonPropertyName("id")]
+    public Guid Id { get; }
 
-	/// <summary>Создаёт экземпляр класса <see cref="EntityDeletionMessageModel"/>.</summary>
-	/// <param name="entity">Сущность, над которой была выполнена операция.</param>
-	/// <param name="id">Идентификатор сущности.</param>
-	public EntityDeletionMessageModel(string entity, Guid id)
-	{
-		Entity = entity;
-		Id = id;
-	}
+    /// <summary>Создаёт экземпляр класса <see cref="EntityDeletionMessageModel"/>.</summary>
+    /// <param name="entity">Сущность, над которой была выполнена операция.</param>
+    /// <param name="id">Идентификатор сущности.</param>
+    public EntityDeletionMessageModel(string entity, Guid id)
+    {
+        Entity = entity;
+        Id = id;
+    }
 }

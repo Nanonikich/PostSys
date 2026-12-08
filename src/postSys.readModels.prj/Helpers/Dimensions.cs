@@ -1,17 +1,17 @@
 namespace PostSys.ReadModels.Helpers;
 
-/// <summary>Объект значения, описывающий параметры посылки.</summary>
+/// <summary>Габариты посылки.</summary>
 public class Dimensions
 {
-    /// <summary>Возвращает ширину посылки.</summary>
-    /// <value>Ширина посылки.</value>
+    /// <summary>Длина.</summary>
     public double Length { get; init; }
 
-    /// <summary>Возвращает высоту посылки.</summary>
-    /// <value>Высота посылки.</value>
+    /// <summary>Ширина.</summary>
+    public double Width { get; init; }
+
+    /// <summary>Высота.</summary>
     public double Height { get; init; }
 
-    /// <summary>Возвращает вес посылки.</summary>
-    /// <value>Вес посылки.</value>
+    /// <summary>Вес.</summary>
     public double Weight { get; init; }
 }

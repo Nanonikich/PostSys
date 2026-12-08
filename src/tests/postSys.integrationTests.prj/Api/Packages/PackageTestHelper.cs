@@ -21,15 +21,21 @@ public class PackageTestHelper
                                                 packageById(id: $id){
                                                     dimensions {
                                                         length
+                                                        width
                                                         height
                                                         weight
                                                     }
                                                     address {
+                                                        city
+                                                        street
+                                                        building
+                                                        apartment
                                                         longitude
                                                         latitude
                                                     }
                                                     status
                                                     packageClientId
+                                                    recipientClientId
                                                     packagePostmanId
                                                 }
                                              }
@@ -37,8 +43,8 @@ public class PackageTestHelper
 
     //lang=gql
     private const string CreatePackageQuery = @"
-                                            mutation ($dimensions: DimensionsInput!, $address: AddressInput!, $status: PackageStatus!, $clientId: UUID!, $postmanId: UUID!){
-                                                createPackage(input: { dimensions: $dimensions, address: $address, status: $status, clientId: $clientId, postmanId: $postmanId }) {
+                                            mutation ($dimensions: DimensionsInput!, $address: AddressInput!, $status: PackageStatus!, $senderClientId: UUID!, $recipientClientId: UUID!, $postmanId: UUID){
+                                                createPackage(input: { dimensions: $dimensions, address: $address, status: $status, senderClientId: $senderClientId, recipientClientId: $recipientClientId, postmanId: $postmanId }) {
                                                     id
                                                 }
                                             }
@@ -46,8 +52,8 @@ public class PackageTestHelper
 
     //lang=gql
     private const string ChangePackageQuery = @"
-                                             mutation ($id: UUID!, $clientId: UUID!, $postmanId: UUID!){
-                                                changePackage(input: { id: $id, clientId: $clientId, postmanId: $postmanId }) {
+                                             mutation ($id: UUID!, $senderClientId: UUID!, $recipientClientId: UUID!, $postmanId: UUID){
+                                                changePackage(input: { id: $id, senderClientId: $senderClientId, recipientClientId: $recipientClientId, postmanId: $postmanId }) {
                                                     isSuccess
                                                 }
                                              }
@@ -93,18 +99,12 @@ public class PackageTestHelper
 
     #region Methods
 
-    #region Queries
-
     public static async Task<IExecutionResult> GetPackageByIdAsync(IRequestExecutor executor, Guid id)
     {
         return await executor.ExecuteAsync(
             GetPackageByIdQuery,
             new Dictionary<string, object?> { { "id", id } });
     }
-
-    #endregion
-
-    #region Mutations
 
     public static async Task<IExecutionResult> CreatePackageAsync(
         IRequestExecutor executor,
@@ -115,16 +115,23 @@ public class PackageTestHelper
         dimensions ??= new()
         {
             Length = 25,
+            Width = 15,
             Height = 60,
             Weight = 82.6
         };
         address ??= new()
         {
+            City = "Москва",
+            Street = "Тверская",
+            Building = "1",
+            Apartment = "12",
             Longitude = 122,
             Latitude = 160
         };
         status ??= PackageStatus.OnWarehouse;
-        var clientId = (await ClientTestHelper.CreateClientAsync(executor))
+        var senderClientId = (await ClientTestHelper.CreateClientAsync(executor))
+            .GetIdFromResult<Guid>("createClient");
+        var recipientClientId = (await ClientTestHelper.CreateClientAsync(executor))
             .GetIdFromResult<Guid>("createClient");
         var postmanId = (await PostmanTestHelper.CreatePostmanAsync(executor))
             .GetIdFromResult<Guid>("createPostman");
@@ -136,23 +143,26 @@ public class PackageTestHelper
                 { "dimensions", dimensions },
                 { "address", address },
                 { "status", status },
-                { "clientId", clientId },
+                { "senderClientId", senderClientId },
+                { "recipientClientId", recipientClientId },
                 { "postmanId", postmanId }
             });
     }
 
     public static async Task<IExecutionResult> ChangePackageAsync(
-        IRequestExecutor executor, 
-        Guid id, 
-        Guid clientId,
-        Guid postmanId)
+        IRequestExecutor executor,
+        Guid id,
+        Guid senderClientId,
+        Guid recipientClientId,
+        Guid? postmanId)
     {
         return await executor.ExecuteAsync(
             ChangePackageQuery,
             new Dictionary<string, object?>
             {
                 { "id", id },
-                { "clientId", clientId },
+                { "senderClientId", senderClientId },
+                { "recipientClientId", recipientClientId },
                 { "postmanId", postmanId }
             });
     }
@@ -202,8 +212,6 @@ public class PackageTestHelper
                 { "id", id }
             });
     }
-
-    #endregion
 
     #endregion
 }

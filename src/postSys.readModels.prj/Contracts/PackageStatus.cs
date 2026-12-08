@@ -2,18 +2,18 @@ using HotChocolate;
 
 namespace PostSys.ReadModels.Contracts;
 
-/// <summary>Статусы посылки.</summary>
+/// <summary>Статусы жизненного цикла посылки.</summary>
 public enum PackageStatus
 {
-    /// <summary>Посылка на складе.</summary>
+    /// <summary>Посылка принята и находится на складе.</summary>
     [GraphQLName("OnWarehouse")]
     OnWarehouse,
 
-    /// <summary>Посылка в процессе доставки.</summary>
+    /// <summary>Посылка выдана почтальону и находится в доставке.</summary>
     [GraphQLName("InWork")]
     InWork,
 
-    /// <summary>Посылка доставлена.</summary>
-    [GraphQLName("End")]
-    End
+    /// <summary>Посылка доставлена получателю.</summary>
+    [GraphQLName("Delivered")]
+    Delivered
 }

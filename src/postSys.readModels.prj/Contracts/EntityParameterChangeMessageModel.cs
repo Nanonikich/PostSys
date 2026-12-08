@@ -8,36 +8,32 @@ namespace PostSys.ReadModels.Contracts;
 [DataContract]
 public class EntityParameterChangeMessageModel
 {
-	/// <summary>Возвращает сущность, над которой была выполнена операция.</summary>
-	/// <value>Сущность, над которой была выполнена операция.</value>
-	[JsonPropertyName("entity")]
-	public string Entity { get; }
+    /// <summary>Сущность, над которой была выполнена операция.</summary>
+    [JsonPropertyName("entity")]
+    public string Entity { get; }
 
-	/// <summary>Возвращает действие, выполненное над сущностью.</summary>
-	/// <value>Действие, выполненное над сущностью.</value>
-	[JsonPropertyName("action")]
-	public string Action { get; }
+    /// <summary>Действие, выполненное над сущностью.</summary>
+    [JsonPropertyName("action")]
+    public string Action { get; }
 
-	/// <summary>Возвращает идентификатор сущности.</summary>
-	/// <value>Идентификатор сущности.</value>
-	[JsonPropertyName("id")]
-	public Guid Id { get; }
+    /// <summary>Идентификатор сущности.</summary>
+    [JsonPropertyName("id")]
+    public Guid Id { get; }
 
-	/// <summary>Возвращает новое значение параметра сущности.</summary>
-	/// <value>Новое значение параметра сущности.</value>
-	[JsonPropertyName("value")]
-	public string Value { get; }
+    /// <summary>Новое значение параметра сущности.</summary>
+    [JsonPropertyName("value")]
+    public string Value { get; }
 
-	/// <summary>Создаёт экземпляр класса <see cref="EntityParameterChangeMessageModel"/>.</summary>
-	/// <param name="entity">Сущность, над которой была выполнена операция.</param>
-	/// <param name="action">Действие, выполненное над сущностью.</param>
-	/// <param name="id">Идентификатор сущности.</param>
-	/// <param name="value">Новое значение параметра сущности.</param>
-	public EntityParameterChangeMessageModel(string entity, string action, Guid id, string value)
-	{
-		Entity = entity;
-		Action = action;
-		Id = id;
-		Value = value;
-	}
+    /// <summary>Создаёт экземпляр класса <see cref="EntityParameterChangeMessageModel"/>.</summary>
+    /// <param name="entity">Сущность, над которой была выполнена операция.</param>
+    /// <param name="action">Действие, выполненное над сущностью.</param>
+    /// <param name="id">Идентификатор сущности.</param>
+    /// <param name="value">Новое значение параметра сущности.</param>
+    public EntityParameterChangeMessageModel(string entity, string action, Guid id, string value)
+    {
+        Entity = entity;
+        Action = action;
+        Id = id;
+        Value = value;
+    }
 }

@@ -4,15 +4,11 @@ using Microsoft.AspNetCore.SignalR;
 
 namespace PostSys.Service.SignalR;
 
-/// <summary>Хаб уведомлений внешних сервисов.</summary>
+/// <summary>Хаб уведомлений о доступности сервиса.</summary>
 public class NotificationHub : Hub
 {
     /// <summary>Уведомляет о состоянии сервиса.</summary>
     /// <param name="isAvailable">Доступен ли сервис.</param>
-    /// <param name="cancellationToken">Токен отмены.</param>
-    /// <returns>Асинхронная операция.</returns>
-    public async Task NotifyServiceStatus(bool isAvailable, CancellationToken cancellationToken = default)
-    {
-        await Clients.All.SendAsync("ReceiveServiceStatus", isAvailable, cancellationToken);
-    }
+    public Task NotifyServiceStatus(bool isAvailable)
+        => Clients.All.SendAsync("ReceiveServiceStatus", isAvailable, Context.ConnectionAborted);
 }

@@ -10,7 +10,7 @@ using PostSys.IntegrationTests.Extensions;
 
 namespace PostSys.IntegrationTests.Api.Packages;
 
-/// <summary>Представляет набор тестов мутаций.</summary>
+/// <summary>Представляет набор тестов мутаций посылок.</summary>
 [TestFixture]
 public class PackageMutationTestFixture : ApiHandlerTestFixtureBase
 {
@@ -18,38 +18,37 @@ public class PackageMutationTestFixture : ApiHandlerTestFixtureBase
     [Description("Проверяет создание посылки.")]
     public async Task Create_package_success()
     {
-        //Act
         var result = await PackageTestHelper.CreatePackageAsync(RequestExecutor);
 
-        //Assert
         var id = result.GetIdFromResult<Guid>("createPackage");
         result = await PackageTestHelper.GetPackageByIdAsync(RequestExecutor, id);
         result.AssertErrors();
         result.MatchSnapshot(opt => opt.IgnoreAllFields("id")
                                        .IgnoreAllFields("packageClientId")
+                                       .IgnoreAllFields("recipientClientId")
                                        .IgnoreAllFields("packagePostmanId"));
     }
 
     [Test]
-    [Description("Проверяет изменение данных о посылке.")]
+    [Description("Проверяет изменение назначений посылки.")]
     public async Task Change_package_success()
     {
-        //Arrange
         var result = await PackageTestHelper.CreatePackageAsync(RequestExecutor);
         var id = result.GetIdFromResult<Guid>("createPackage");
-        var clientId = (await ClientTestHelper.CreateClientAsync(RequestExecutor))
+        var senderClientId = (await ClientTestHelper.CreateClientAsync(RequestExecutor))
+            .GetIdFromResult<Guid>("createClient");
+        var recipientClientId = (await ClientTestHelper.CreateClientAsync(RequestExecutor))
             .GetIdFromResult<Guid>("createClient");
         var postmanId = (await PostmanTestHelper.CreatePostmanAsync(RequestExecutor))
             .GetIdFromResult<Guid>("createPostman");
 
-        //Act
         result = await PackageTestHelper.ChangePackageAsync(
             RequestExecutor,
             id,
-            clientId,
+            senderClientId,
+            recipientClientId,
             postmanId);
 
-        //Assert
         result.AssertErrors();
         result.MatchSnapshot();
     }
@@ -58,81 +57,76 @@ public class PackageMutationTestFixture : ApiHandlerTestFixtureBase
     [Description("Проверяет изменение данных посылки на несуществующие.")]
     public async Task Change_package_if_data_is_null_impossible()
     {
-        //Arrange
         var result = await PackageTestHelper.CreatePackageAsync(RequestExecutor);
         var id = result.GetIdFromResult<Guid>("createPackage");
         PackageCheckerMock
             .Setup(service => service.CheckExistenceOfClientAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(false);
 
-        //Act
         result = await PackageTestHelper.ChangePackageAsync(
             RequestExecutor,
             id,
             Guid.NewGuid(),
+            Guid.NewGuid(),
             Guid.NewGuid());
 
-        //Assert
         result.MatchSnapshot();
     }
 
     [Test]
-    [Description("Проверяет изменение параметров посылки.")]
+    [Description("Проверяет изменение габаритов посылки.")]
     public async Task Change_package_dimensions_success()
     {
-        //Arrange
         var result = await PackageTestHelper.CreatePackageAsync(RequestExecutor);
         var id = result.GetIdFromResult<Guid>("createPackage");
 
-        //Act
         result = await PackageTestHelper.ChangePackageDimensionsAsync(RequestExecutor, id, new()
         {
             Length = 30,
+            Width = 18,
             Height = 22,
             Weight = 42
         });
 
-        //Assert
         result.AssertErrors();
         result.MatchSnapshot();
     }
 
     [Test]
-    [Description("Проверяет изменение параметров посылки на некорректные.")]
+    [Description("Проверяет изменение габаритов посылки на некорректные.")]
     public async Task Change_package_dimensions_to_incorrect_impossible()
     {
-        //Arrange
         var result = await PackageTestHelper.CreatePackageAsync(RequestExecutor);
         var id = result.GetIdFromResult<Guid>("createPackage");
 
-        //Act
         result = await PackageTestHelper.ChangePackageDimensionsAsync(RequestExecutor, id, new()
         {
             Length = -5,
+            Width = 16,
             Height = 16,
             Weight = 89
         });
 
-        //Assert
         result.MatchSnapshot();
     }
 
     [Test]
-    [Description("Проверяет изменение адреса посылки.")]
+    [Description("Проверяет изменение адреса доставки.")]
     public async Task Change_package_address_success()
     {
-        //Arrange
         var result = await PackageTestHelper.CreatePackageAsync(RequestExecutor);
         var id = result.GetIdFromResult<Guid>("createPackage");
 
-        //Act
         result = await PackageTestHelper.ChangePackageAddressAsync(RequestExecutor, id, new()
         {
+            City = "Казань",
+            Street = "Баумана",
+            Building = "5",
+            Apartment = "3",
             Longitude = 135,
             Latitude = 148
         });
 
-        //Assert
         result.AssertErrors();
         result.MatchSnapshot();
     }
@@ -141,17 +135,14 @@ public class PackageMutationTestFixture : ApiHandlerTestFixtureBase
     [Description("Проверяет изменение статуса посылки.")]
     public async Task Change_package_status_success()
     {
-        //Arrange
         var result = await PackageTestHelper.CreatePackageAsync(RequestExecutor);
         var id = result.GetIdFromResult<Guid>("createPackage");
 
-        //Act
         result = await PackageTestHelper.ChangePackageStatusAsync(
-            RequestExecutor, 
-            id, 
+            RequestExecutor,
+            id,
             ReadModels.Contracts.PackageStatus.OnWarehouse);
 
-        //Assert
         result.AssertErrors();
         result.MatchSnapshot();
     }
@@ -160,22 +151,27 @@ public class PackageMutationTestFixture : ApiHandlerTestFixtureBase
     [Description("Проверяет удаление посылки.")]
     public async Task Delete_package_success()
     {
-        //Arrange
         var firstPackage = await PackageTestHelper.CreatePackageAsync(RequestExecutor);
         var firstId = firstPackage.GetIdFromResult<Guid>("createPackage");
         await PackageTestHelper.CreatePackageAsync(
             RequestExecutor,
-            new() { Length = 28, Height = 28, Weight = 32 },
-            new() { Longitude = 32, Latitude = 22 });
+            new() { Length = 28, Width = 14, Height = 28, Weight = 32 },
+            new()
+            {
+                City = "Новосибирск",
+                Street = "Ленина",
+                Building = "2",
+                Longitude = 32,
+                Latitude = 22
+            });
 
-        //Act
         await PackageTestHelper.DeletePackageAsync(RequestExecutor, firstId);
 
-        //Assert
         var result = await RequestExecutor.GetPackagesAsync();
         result.AssertErrors();
         result.MatchSnapshot(opt => opt.IgnoreAllFields("id")
                                        .IgnoreAllFields("packageClientId")
+                                       .IgnoreAllFields("recipientClientId")
                                        .IgnoreAllFields("packagePostmanId"));
     }
 }

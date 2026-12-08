@@ -9,29 +9,26 @@ namespace PostSys.ReadModels;
 /// <summary>Модель, описывающая посылку.</summary>
 public class Package : ISoftDelete
 {
-    /// <summary>Возвращает идентификатор посылки.</summary>
-    /// <value>Идентификатор посылки.</value>
+    /// <summary>Идентификатор посылки.</summary>
     public Guid Id { get; init; }
 
-    /// <summary>Возвращает параметры посылки.</summary>
-    /// <value>Параметры посылки.</value>
+    /// <summary>Габариты и вес.</summary>
     public Dimensions Dimensions { get; init; } = null!;
 
-    /// <summary>Возвращает адрес посылки.</summary>
-    /// <value>Адрес посылки.</value>
+    /// <summary>Адрес доставки.</summary>
     public Address Address { get; init; } = null!;
 
-    /// <summary>Возвращает статус посылки.</summary>
-    /// <value>Статус посылки.</value>
+    /// <summary>Статус жизненного цикла.</summary>
     public PackageStatus Status { get; init; }
 
-    /// <summary>Возвращает идентификатор клиента, отправившего посылку.</summary>
-    /// <value>Идентификатор клиента, отправившего посылку.</value>
+    /// <summary>Идентификатор клиента-отправителя.</summary>
     public Guid PackageClientId { get; init; }
 
-    /// <summary>Возвращает идентификатор почтальона, доставляющего посылку.</summary>
-    /// <value>Идентификатор почтальона, доставляющего посылку.</value>
-    public Guid PackagePostmanId { get; init; }
+    /// <summary>Идентификатор клиента-получателя.</summary>
+    public Guid RecipientClientId { get; init; }
+
+    /// <summary>Идентификатор назначенного почтальона.</summary>
+    public Guid? PackagePostmanId { get; init; }
 
     /// <inheritdoc/>
     [GraphQLIgnore]

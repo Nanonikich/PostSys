@@ -36,12 +36,10 @@ public class OrdersViewModel : ViewModelBase, IActivatableViewModel
     /// <inheritdoc/>
     public ViewModelActivator Activator { get; }
 
-    /// <summary>Возвращает взаимодействие с диалоговыми окнами.</summary>
-    /// <value>Взаимодействие с диалоговыми окнами.</value>
+    /// <summary>Взаимодействие с диалоговыми окнами.</summary>
     public DialogServiceInteractions DialogServiceInteractions { get; init; } = new();
 
-    /// <summary>Возвращает или задаёт модели представления описаний заказов.</summary>
-    /// <value>Модели представления описаний заказов.</value>
+    /// <summary>Модели представления описаний заказов.</summary>
     public AvaloniaList<OrderDescriptionViewModel> OrderDescriptionViewModels
     {
         get => _orderDescriptionViewModels;
@@ -189,26 +187,27 @@ public class OrdersViewModel : ViewModelBase, IActivatableViewModel
             PhoneNumber = clientInfo.PhoneNumber
         };
 
+        var postal = $"{newData.Address.City}, {newData.Address.Street}, {newData.Address.Building}";
+        if (!string.IsNullOrWhiteSpace(newData.Address.Apartment))
+            postal += $", кв. {newData.Address.Apartment}";
+
         try
         {
-            orderDescriptionViewModel.Address = await _addressClient.GetAddressAsync(
+            var geo = await _addressClient.GetAddressAsync(
                 newData.Address.Latitude,
                 newData.Address.Longitude);
+            orderDescriptionViewModel.Address = string.IsNullOrWhiteSpace(geo)
+                ? postal
+                : $"{postal} ({geo})";
 
             return orderDescriptionViewModel;
         }
         catch(Exception addrEx)
         {
-            await DialogServiceInteractions.ShowErrorMessage.Handle(new()
-            {
-                Title = "Address Retrieval Error",
-                Message = "Failed to retrieve the address for the order. Please verify the coordinates."
-            });
-            Log.Error(addrEx, "Error retrieving address for package ID {PackageId}.", newData.Id);
-            orderDescriptionViewModel.Address = "Address not available";
+            Log.Warn(addrEx, "Geocoding failed for package ID {PackageId}; using postal address.", newData.Id);
+            orderDescriptionViewModel.Address = postal;
+            return orderDescriptionViewModel;
         }
-
-        return null;
     }
 
     /// <summary>Получает путь к изображению заказа.</summary>
@@ -216,7 +215,7 @@ public class OrdersViewModel : ViewModelBase, IActivatableViewModel
     /// <returns>Путь к изображению заказа.</returns>
     private string GetOrderImage(ReadModels.Helpers.Dimensions dimensions)
     {
-        if(dimensions.Weight > 1.0 || dimensions.Length > 20.0 || dimensions.Height > 20.0)
+        if(dimensions.Weight > 1.0 || dimensions.Length > 20.0 || dimensions.Width > 20.0 || dimensions.Height > 20.0)
         {
             return "/Assets/Packages/box.png";
         }

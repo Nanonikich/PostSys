@@ -19,30 +19,26 @@ public class SettingsWindowViewModel : ViewModelBase
 
     #region Commands
 
-    /// <summary>Возвращает команду применения новых настроек.</summary>
-    /// <value>Команда применения новых настроек.</value>
+    /// <summary>Команда применения новых настроек.</summary>
     public ICommand ApplySettingsCommand { get; }
 
     #endregion
 
-    /// <summary>Возвращает или задаёт адрес подключения к сервису.</summary>
-    /// <value>Адрес подключения к сервису.</value>
+    /// <summary>Адрес подключения к сервису.</summary>
     public string ServiceAddress
     {
         get => _serviceAddress;
         set => this.RaiseAndSetIfChanged(ref _serviceAddress, value);
     }
 
-    /// <summary>Возвращает или задаёт ключ к Яндекс.API.</summary>
-    /// <value>Ключ к Яндекс.API.</value>
+    /// <summary>Ключ к Яндекс.API.</summary>
     public string YandexApiKey
     {
         get => _yandexApiKey;
         set => this.RaiseAndSetIfChanged(ref _yandexApiKey, value);
     }
 
-    /// <summary>Возвращает взаимодействие с диалоговыми окнами.</summary>
-    /// <value>Взаимодействие с диалоговыми окнами.</value>
+    /// <summary>Взаимодействие с диалоговыми окнами.</summary>
     public DialogServiceInteractions DialogServiceInteractions { get; init; } = new();
 
     /// <summary>Событие изменения конфигурации.</summary>

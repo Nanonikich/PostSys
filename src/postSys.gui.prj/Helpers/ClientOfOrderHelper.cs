@@ -11,20 +11,17 @@ public sealed class ClientOfOrderHelper : ViewModelBase
     private Fullname _fullname;
     private string _phoneNumber;
 
-    /// <summary>Возвращает идентификатор клиента.</summary>
-    /// <value>Идентификатор клиента.</value>
+    /// <summary>Идентификатор клиента.</summary>
     public Guid Id { get; init; }
 
-    /// <summary>Возвращает или задаёт данные об имени клиента.</summary>
-    /// <value>Данные об имени клиента.</value>
+    /// <summary>Данные об имени клиента.</summary>
     public Fullname Fullname
     {
         get => _fullname;
         set => this.RaiseAndSetIfChanged(ref _fullname, value);
     }
 
-    /// <summary>Возвращает или задаёт номер телефона клиента.</summary>
-    /// <value>Номер телефона клиента.</value>
+    /// <summary>Номер телефона клиента.</summary>
     public string PhoneNumber
     {
         get => _phoneNumber;

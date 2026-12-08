@@ -82,7 +82,7 @@ public sealed class PackageCreatedSubscriptionHandler(ITopicEventSender topicEve
             cancellationToken).AsTask();
 }
 
-/// <summary>Публикует смену клиента/почтальона посылки в GraphQL-подписки.</summary>
+/// <summary>Публикует смену отправителя/получателя/почтальона посылки в GraphQL-подписки.</summary>
 /// <param name="topicEventSender">Отправитель событий.</param>
 public sealed class PackageAssignmentsChangedSubscriptionHandler(ITopicEventSender topicEventSender)
     : IDomainEventHandler<PackageAssignmentsChanged>

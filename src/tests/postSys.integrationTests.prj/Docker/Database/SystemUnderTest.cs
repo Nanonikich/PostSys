@@ -3,8 +3,7 @@ namespace PostSys.IntegrationTests.Docker.Database;
 /// <summary>Определяет настройки тестируемой системы.</summary>
 public sealed class SystemUnderTest
 {
-    /// <summary>Возвращает или задаёт строку подключения к базе данных.</summary>
-    /// <value>Строка подключения к базе данных.</value>
+    /// <summary>Строка подключения к базе данных.</summary>
     public static string DataSourceConnectionString { get; set; }
 
     /// <summary>Создаёт экземпляр класса <see cref="SystemUnderTest" />.</summary>

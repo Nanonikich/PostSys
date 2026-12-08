@@ -3,12 +3,10 @@ namespace PostSys.Application.Exceptions;
 /// <summary>Представляет исключение, возникающее в случае, если заданная сущность не была найдена.</summary>
 public sealed class EntityNotFoundException : Exception
 {
-    /// <summary>Возвращает текстовое представление идентификатора сущности.</summary>
-    /// <value>Текстовое представление идентификатора сущности.</value>
+    /// <summary>Текстовое представление идентификатора сущности.</summary>
     public string EntityId { get; }
 
-    /// <summary>Возвращает тип сущности.</summary>
-    /// <value>Тип сущности.</value>
+    /// <summary>Тип сущности.</summary>
     public string EntityType { get; }
 
     /// <summary>Конструктор по умолчанию.</summary>
@@ -32,7 +30,7 @@ public sealed class EntityNotFoundException : Exception
         EntityId = entityId;
     }
 
-    /// <summary>Проверяет сущность на Null и если  равна, создает исключение.</summary>
+    /// <summary>Проверяет сущность на Null и если равна, создает исключение.</summary>
     /// <param name="entity">Проверяемая сущность.</param>
     /// <param name="entityType">Тип сущности.</param>
     /// <param name="entityId">Текстовое представление идентификатора сущности.</param>

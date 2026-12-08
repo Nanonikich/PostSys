@@ -34,12 +34,10 @@ public class MainWindowViewModel : ViewModelBase, IActivatableViewModel
 
     #region Commands
 
-    /// <summary>Возвращает команду открытия окна настроек приложения.</summary>
-    /// <value>Команда открытия окна настроек приложения.</value>
+    /// <summary>Команда открытия окна настроек приложения.</summary>
     public ICommand SettingsCommand { get; }
 
-    /// <summary>Возвращает команду кнопки, которая открывает окно "О программе".</summary>
-    /// <value>Команда кнопки, которая открывает окно "О программе".</value>
+    /// <summary>Команда кнопки, которая открывает окно "О программе".</summary>
     public ICommand InfoCommand { get; }
 
     #endregion
@@ -47,16 +45,14 @@ public class MainWindowViewModel : ViewModelBase, IActivatableViewModel
     /// <inheritdoc/>
     public ViewModelActivator Activator { get; }
 
-    /// <summary>Возвращает или задаёт состояние компонентов окна.</summary>
-    /// <value>Состояние компонентов окна.</value>
+    /// <summary>Состояние компонентов окна.</summary>
     public bool IsEnabledComponents
     {
         get => _isEnabledComponents;
         set => this.RaiseAndSetIfChanged(ref _isEnabledComponents, value);
     }
 
-    /// <summary>Возвращает или задаёт выбранное представление.</summary>
-    /// <value>Выбранное представление.</value>
+    /// <summary>Выбранное представление.</summary>
     public object CurrentView
     {
         get => _currentView;
@@ -71,48 +67,41 @@ public class MainWindowViewModel : ViewModelBase, IActivatableViewModel
         }
     }
 
-    /// <summary>Возвращает или задаёт модель представления авторизации.</summary>
-    /// <value>Модель представления авторизации.</value>
+    /// <summary>Модель представления авторизации.</summary>
     public AuthorizationViewModel AuthorizationViewModel
     {
         get => _authorizationViewModel;
         set => this.RaiseAndSetIfChanged(ref _authorizationViewModel, value);
     }
 
-    /// <summary>Возвращает или задаёт модель представления списка заказов.</summary>
-    /// <value>Модель представления списка заказов.</value>
+    /// <summary>Модель представления списка заказов.</summary>
     public OrdersViewModel OrdersViewModel
     {
         get => _ordersViewModel;
         set => this.RaiseAndSetIfChanged(ref _ordersViewModel, value);
     }
 
-    /// <summary>Возвращает или задаёт модель представления текущего заказа.</summary>
-    /// <value>Модель представления текущего заказа.</value>
+    /// <summary>Модель представления текущего заказа.</summary>
     public CurrentOrderViewModel CurrentOrderViewModel
     {
         get => _currentOrderViewModel;
         set => this.RaiseAndSetIfChanged(ref _currentOrderViewModel, value);
     }
 
-    /// <summary>Возвращает или задаёт модель представления основных кнопок.</summary>
-    /// <value>Модель представления основных кнопок.</value>
+    /// <summary>Модель представления основных кнопок.</summary>
     public ButtonsViewModel ButtonsViewModel
     {
         get => _buttonsViewModel;
         set => this.RaiseAndSetIfChanged(ref _buttonsViewModel, value);
     }
 
-    /// <summary>Возвращает взаимодействие с окном настроек.</summary>
-    /// <value>Взаимодействие с окном настроек.</value>
+    /// <summary>Взаимодействие с окном настроек.</summary>
     public Interaction<SettingsWindowViewModel, Unit?> ShowSettingsWindow { get; } = new();
 
-    /// <summary>Возвращает взаимодействие с окном "О программе".</summary>
-    /// <value>Взаимодействие с окном "О программе".</value>
+    /// <summary>Взаимодействие с окном "О программе".</summary>
     public Interaction<InfoWindowViewModel, Unit?> ShowInfoWindow { get; } = new();
 
-    /// <summary>Возвращает взаимодействие с диалоговыми окнами.</summary>
-    /// <value>Взаимодействие с диалоговыми окнами.</value>
+    /// <summary>Взаимодействие с диалоговыми окнами.</summary>
     public DialogServiceInteractions DialogServiceInteractions { get; init; } = new();
 
     #endregion

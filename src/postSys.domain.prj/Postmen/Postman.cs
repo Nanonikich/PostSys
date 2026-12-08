@@ -6,41 +6,33 @@ using PostSys.Domain.ValueObjects;
 
 namespace PostSys.Domain.Postmen;
 
-/// <summary>Агрегат почтальона.</summary>
+/// <summary>Агрегат почтальона</summary>
 public class Postman : AggregateRoot, ISoftDelete
 {
     #region Properties
 
-    /// <summary>Возвращает или задаёт данные об имени почтальона.</summary>
-    /// <value>Данные об имени почтальона.</value>
+    /// <summary>ФИО почтальона.</summary>
     public Fullname Fullname { get; private set; } = null!;
 
-    /// <summary>Возвращает или задаёт идентификатор посылки.</summary>
-    /// <value>Идентификатор посылки.</value>
+    /// <summary>
+    /// Идентификатор текущей посылки в работе.
+    /// <see cref="Guid.Empty"/> — нет активной доставки.
+    /// </summary>
     public Guid PostmanPackageId { get; private set; }
 
-    /// <summary>Возвращает или задаёт email почтальона для доступа в систему.</summary>
-    /// <value>Email почтальона для доступа в систему.</value>
+    /// <summary>Email для входа в систему.</summary>
     public Email Email { get; private set; } = null!;
 
-    /// <summary>Возвращает или задаёт хеш пароля.</summary>
-    /// <value>Хеш пароля.</value>
+    /// <summary>Хеш пароля.</summary>
     public PasswordHash Password { get; private set; } = null!;
 
-    /// <summary>Возвращает или задаёт флаг удаления почтальона.</summary>
-    /// <value>Флаг удаления почтальона.</value>
+    /// <inheritdoc/>
     public bool IsDeleted { get; private set; }
 
     #endregion
 
-    /// <summary>Конструктор по умолчанию.</summary>
     private Postman() { }
 
-    /// <summary>Создаёт экземпляр класса <see cref="Postman"/>.</summary>
-    /// <param name="fullname">Данные об имени почтальона.</param>
-    /// <param name="postmanPackageId">Идентификатор посылки.</param>
-    /// <param name="email">Email почтальона для доступа в систему.</param>
-    /// <param name="password">Пароль почтальона для доступа в систему.</param>
     private Postman(
         Fullname fullname,
         Guid postmanPackageId,
@@ -56,12 +48,12 @@ public class Postman : AggregateRoot, ISoftDelete
 
     #region Methods
 
-    /// <summary>Создаёт новою посылку с указанными данными.</summary>
-    /// <param name="fullname">Данные об имени почтальона.</param>
-    /// <param name="packageId">Идентификатор посылки.</param>
-    /// <param name="email">Email почтальона для доступа в систему.</param>
-    /// <param name="password">Пароль почтальона для доступа в систему.</param>
-    /// <param name="checker"><see cref="IPostmanParametersChecker"/>.</param>
+    /// <summary>Создаёт нового почтальона (пользователя системы).</summary>
+    /// <param name="fullname">ФИО.</param>
+    /// <param name="packageId">Текущая посылка или <see cref="Guid.Empty"/>.</param>
+    /// <param name="email">Email.</param>
+    /// <param name="password">Хеш пароля.</param>
+    /// <param name="checker">Проверки уникальности email и доступности посылки.</param>
     public static async Task<Postman> CreateAsync(
         Fullname fullname,
         Guid packageId,
@@ -69,10 +61,12 @@ public class Postman : AggregateRoot, ISoftDelete
         PasswordHash password,
         IPostmanParametersChecker checker)
     {
-        if(packageId != Guid.Empty && !await checker.CheckExistenceOfPackageAsync(packageId))
+        ArgumentNullException.ThrowIfNull(checker);
+
+        if (packageId != Guid.Empty && !await checker.CheckExistenceOfPackageAsync(packageId))
             throw new ArgumentException("Package does not exist!");
 
-        if(!await checker.CheckPackageIsNotInOperationAsync(packageId))
+        if (packageId != Guid.Empty && !await checker.CheckPackageIsNotInOperationAsync(packageId))
             throw new ArgumentException("Package is in the work of another postman!");
 
         if (!await checker.CheckUniqueEmailAsync(email.Value))
@@ -83,35 +77,50 @@ public class Postman : AggregateRoot, ISoftDelete
         return postman;
     }
 
-    /// <summary>Изменяет данные почтальона.</summary>
-    /// <param name="newPackageId">Новый идентификатор посылки.</param>
+    /// <summary>Назначает (или снимает) текущую посылку в работе.</summary>
+    /// <param name="newPackageId">Идентификатор новой посылки.</param>
     /// <param name="checker"><see cref="IPostmanParametersChecker"/>.</param>
     public async Task ChangeAsync(Guid newPackageId, IPostmanParametersChecker checker)
     {
-        if(newPackageId != Guid.Empty && !await checker.CheckExistenceOfPackageAsync(newPackageId))
+        ArgumentNullException.ThrowIfNull(checker);
+
+        if (newPackageId != Guid.Empty && !await checker.CheckExistenceOfPackageAsync(newPackageId))
             throw new ArgumentException("Package does not exist!");
 
-        if(!await checker.CheckPackageIsNotInOperationAsync(newPackageId))
+        if (newPackageId != Guid.Empty &&
+            newPackageId != PostmanPackageId &&
+            !await checker.CheckPackageIsNotInOperationAsync(newPackageId))
             throw new ArgumentException("Package is in the work of another postman!");
 
         PostmanPackageId = newPackageId;
         Raise(new PostmanPackageChanged(Id, newPackageId));
     }
 
-    /// <summary>Изменяет имя почтальона.</summary>
-    /// <param name="newFullname">Новые данные об имени почтальона.</param>
+    /// <summary>Снимает текущую посылку.</summary>
+    public void ClearCurrentPackage()
+    {
+        if (PostmanPackageId == Guid.Empty)
+            return;
+
+        PostmanPackageId = Guid.Empty;
+        Raise(new PostmanPackageChanged(Id, Guid.Empty));
+    }
+
+    /// <summary>Изменяет ФИО.</summary>
+    /// <param name="newFullname">Новые ФИО.</param>
     public void ChangeFullname(Fullname newFullname)
     {
         Fullname = newFullname ?? throw new ArgumentNullException(nameof(newFullname));
         Raise(new PostmanFullnameChanged(Id, Fullname));
     }
 
-    /// <summary>Изменяет Email почтальона.</summary>
-    /// <param name="newEmail">Новый Email.</param>
+    /// <summary>Изменяет email.</summary>
+    /// <param name="newEmail">Новый email.</param>
     /// <param name="checker"><see cref="IPostmanParametersChecker"/>.</param>
     public async Task ChangeEmailAsync(Email newEmail, IPostmanParametersChecker checker)
     {
         ArgumentNullException.ThrowIfNull(newEmail);
+        ArgumentNullException.ThrowIfNull(checker);
 
         if (!await checker.CheckUniqueEmailAsync(newEmail.Value))
             throw new ArgumentException("Email must be unique!");
@@ -120,8 +129,8 @@ public class Postman : AggregateRoot, ISoftDelete
         Raise(new PostmanEmailChanged(Id, Email.Value));
     }
 
-    /// <summary>Изменяет пароль почтальона.</summary>
-    /// <param name="newPassword">Новый пароль почтальона.</param>
+    /// <summary>Изменяет пароль.</summary>
+    /// <param name="newPassword">Новый пароль.</param>
     public void ChangePassword(PasswordHash newPassword)
     {
         Password = newPassword ?? throw new ArgumentNullException(nameof(newPassword));
@@ -131,7 +140,6 @@ public class Postman : AggregateRoot, ISoftDelete
     #region ISoftDelete
 
     /// <summary>Удаляет почтальона (soft delete).</summary>
-    /// <returns>Удалось ли выполнить операцию удаления.</returns>
     public bool Delete()
     {
         if (IsDeleted)

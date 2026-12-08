@@ -8,8 +8,7 @@ public partial class PhoneNumber : ValueObject
 {
     private const string PhoneRegex = @"^((8|\+7)[\- ]?)?(\(?\d{3}\)?[\- ]?)?[\d\- ]{7,10}$";
 
-    /// <summary>Возвращает номер телефона.</summary>
-    /// <value>Номера телефона.</value>
+    /// <summary>Номера телефона.</summary>
     public string Value { get; }
 
     /// <summary>Создаёт экземпляр класса <see cref="PhoneNumber"/>.</summary>

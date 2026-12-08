@@ -20,19 +20,37 @@ builder.Host.UseNLog();
 UnhandledExceptionsLogging.Subscribe();
 
 var configuration = builder.Configuration;
+var environment = builder.Environment;
 
 string databaseConnectionString = GetDatabaseConnectionString();
 var services = builder.Services;
 
-services.AddSignalR();
+services.AddPostSysAuthentication(configuration, environment);
+services.AddPostSysRedis(configuration);
+services.AddPostSysKafka(configuration);
+
+var signalRBuilder = services.AddSignalR();
+var redisConnection = configuration.GetRedisConnectionOrNull();
+if (redisConnection is not null)
+{
+    signalRBuilder.AddStackExchangeRedis(redisConnection, options =>
+    {
+        options.Configuration.ChannelPrefix = StackExchange.Redis.RedisChannel.Literal("postsys-signalr");
+    });
+}
+
 services.AddHttpClient();
-services
+
+var healthChecks = services
     .AddHealthChecks()
     .AddNpgSql(databaseConnectionString, tags: [ HealthChecksConstants.ReadinessTag ]);
 
+if (redisConnection is not null)
+    healthChecks.AddRedis(redisConnection, name: "redis", tags: [ HealthChecksConstants.ReadinessTag ]);
+
 services.AddCqrs(typeof(ApplicationServiceCollectionExtensions).Assembly);
 services.AddDatabase(databaseConnectionString);
-services.AddGraphQl();
+services.AddGraphQl(configuration);
 
 ConfigureCors(services);
 
@@ -43,8 +61,9 @@ var lifetime = app.Services.GetRequiredService<IHostApplicationLifetime>();
 lifetime.ApplicationStarted.Register(() => _ = hubContext.Clients.All.SendAsync("ReceiveServiceStatus", true));
 lifetime.ApplicationStopping.Register(() => _ = hubContext.Clients.All.SendAsync("ReceiveServiceStatus", false));
 
-app.MapHealthChecks("/health");
+app.MapHealthChecks("/health").AllowAnonymous();
 app.UseCors();
+app.UsePostSysAuthentication();
 app.UseWebSockets();
 app.MapGraphQL();
 app.MapHub<NotificationHub>("/notificationHub");
@@ -83,3 +102,6 @@ string GetDatabaseConnectionString()
     
     return $"Server={server};Port={port};Database={database};Username={user};Password={password}";
 }
+
+/// <summary>Маркер для WebApplicationFactory в интеграционных тестах.</summary>
+public partial class Program;

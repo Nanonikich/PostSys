@@ -65,15 +65,13 @@ public class ClientGraphQlClient : IClientGraphQlClient
 
     private class ClientsByIdsResponseModel
     {
-        /// <summary>Возвращает или задаёт данные, полученные запросом о клиентах.</summary>
-        /// <value>Данные, полученные запросом о клиентах.</value>
+        /// <summary>Данные, полученные запросом о клиентах.</summary>
         public ClientsByIdsData Clients { get; set; }
     }
 
     private class ClientsByIdsData
     {
-        /// <summary>Возвращает или задаёт список клиентов, полученных запросом.</summary>
-        /// <value>Список клиентов, полученных запросом.</value>
+        /// <summary>Список клиентов, полученных запросом.</summary>
         public List<ReadModels.Client> Items { get; set; }
     }
 

@@ -8,13 +8,11 @@ namespace PostSys.ReadModels.Contracts;
 [DataContract]
 public class EntityCreationMessageModel
 {
-    /// <summary>Возвращает сущность, над которой была выполнена операция.</summary>
-    /// <value>Сущность, над которой была выполнена операция.</value>
+    /// <summary>Сущность, над которой была выполнена операция.</summary>
     [JsonPropertyName("entity")]
     public string Entity { get; }
 
-    /// <summary>Возвращает идентификатор сущности.</summary>
-    /// <value>Идентификатор сущности.</value>
+    /// <summary>Идентификатор сущности.</summary>
     [JsonPropertyName("id")]
     public Guid Id { get; }
 

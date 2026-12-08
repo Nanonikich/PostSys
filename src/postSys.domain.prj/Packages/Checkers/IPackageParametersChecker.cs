@@ -1,15 +1,15 @@
 namespace PostSys.Domain.Packages.Checkers;
 
-/// <summary>Представляет инструмент проверки данных посылки.</summary>
+/// <summary>Проверки инвариантов посылки относительно связанных сущностей.</summary>
 public interface IPackageParametersChecker
 {
-    /// <summary>Выполняет проверку существования клиента.</summary>
+    /// <summary>Проверяет существование клиента (отправителя или получателя).</summary>
     /// <param name="clientId">Идентификатор клиента.</param>
     /// <param name="cancellationToken"><see cref="CancellationToken"/>.</param>
     /// <returns><c>true</c> если клиент найден, иначе <c>false</c>.</returns>
     Task<bool> CheckExistenceOfClientAsync(Guid clientId, CancellationToken cancellationToken = default);
 
-    /// <summary>Выполняет проверку существования почтальона.</summary>
+    /// <summary>Проверяет существование почтальона.</summary>
     /// <param name="postmanId">Идентификатор почтальона.</param>
     /// <param name="cancellationToken"><see cref="CancellationToken"/>.</param>
     /// <returns><c>true</c> если почтальон найден, иначе <c>false</c>.</returns>

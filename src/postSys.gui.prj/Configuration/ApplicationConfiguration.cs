@@ -10,13 +10,11 @@ namespace PostSys.Gui.Configuration;
 [DataContract]
 public record ApplicationConfiguration
 {
-    /// <summary>Возвращает и задает адрес подключения к сервису.</summary>
-    /// <value>Адрес подключения к сервису.</value>
+    /// <summary>Адрес подключения к сервису.</summary>
     [JsonPropertyName("service_address")]
     public string ServiceAddress { get; set; } = "http://localhost:5000";
     
-    /// <summary>Возвращает и задает ключ Яндекс.API.</summary>
-    /// <value>Ключ Яндекс.API.</value>
+    /// <summary>Ключ Яндекс.API.</summary>
     [JsonPropertyName("yandex_api_key")]
     public Guid YandexApiKey { get; set; } = Guid.Parse("abdd66b3-331d-4c4b-910d-4e6830274ddc");
 

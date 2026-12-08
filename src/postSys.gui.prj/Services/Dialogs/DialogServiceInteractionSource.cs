@@ -39,8 +39,7 @@ public class DialogServiceInteractionSource<TViewModel> : IDisposable
 
     #region IDisposable
 
-    /// <summary>Возвращает или устанавливает флаг уничтожены ли зависимости.</summary>
-    /// <value>Флаг уничтожены ли зависимости.</value>
+    /// <summary>Флаг уничтожены ли зависимости.</summary>
     public bool IsDisposed { get; private set; }
 
     /// <inheritdoc/>

@@ -8,16 +8,13 @@ namespace PostSys.ReadModels;
 /// <summary>Модель, описывающая клиента.</summary>
 public class Client : ISoftDelete
 {
-    /// <summary>Возвращает идентификатор клиента.</summary>
-    /// <value>Идентификатор клиента.</value>
+    /// <summary>Идентификатор клиента.</summary>
     public Guid Id { get; init; }
 
-    /// <summary>Возвращает данные об имени клиента.</summary>
-    /// <value>Данные об имени клиента.</value>
+    /// <summary>Данные об имени клиента.</summary>
     public Fullname Fullname { get; init; } = null!;
 
-    /// <summary>Возвращает номер телефона клиента.</summary>
-    /// <value>Номер телефона клиента.</value>
+    /// <summary>Номер телефона клиента.</summary>
     public string PhoneNumber { get; init; } = null!;
 
     /// <inheritdoc/>

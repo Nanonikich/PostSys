@@ -6,8 +6,7 @@ namespace PostSys.Domain.ValueObjects;
 /// <summary>Объект значения, описывающий Email.</summary>
 public partial class Email : ValueObject
 {
-    /// <summary>Возвращает Email.</summary>
-    /// <value>Email.</value>
+    /// <summary>Email.</summary>
     public string Value { get; }
 
     /// <summary>Создаёт экземпляр класса <see cref="Email"/>.</summary>

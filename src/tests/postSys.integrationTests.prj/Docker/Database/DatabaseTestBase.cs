@@ -14,8 +14,7 @@ public abstract class DatabaseTestBase
     private NpgsqlDataSource _dataSource;
     private Respawner _respawner;
 
-    /// <summary>Возвращает или задаёт таблицы для исключения при очистке.</summary>
-    /// <value>Таблицы для исключения при очистке.</value>
+    /// <summary>Таблицы для исключения при очистке.</summary>
     public Table[] TablesToIgnore { get; protected set; } = [];
 
     /// <summary>Деинициализирует подключение к базе данных.</summary>

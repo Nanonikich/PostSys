@@ -2,47 +2,46 @@ using CSharpFunctionalExtensions;
 
 namespace PostSys.Domain.ValueObjects;
 
-/// <summary>Объект значения, описывающий параметры посылки.</summary>
+/// <summary>Объект значения.</summary>
 public class Dimensions : ValueObject
 {
-    /// <summary>Возвращает ширину посылки.</summary>
-    /// <value>Ширина посылки.</value>
+    /// <summary>Длина посылки.</summary>
     public double Length { get; }
 
-    /// <summary>Возвращает высоту посылки.</summary>
-    /// <value>Высота посылки.</value>
+    /// <summary>Ширина посылки.</summary>
+    public double Width { get; }
+
+    /// <summary>Высота посылки.</summary>
     public double Height { get; }
 
-    /// <summary>Возвращает вес посылки.</summary>
-    /// <value>Вес посылки.</value>
+    /// <summary>Вес посылки.</summary>
     public double Weight { get; }
 
-    /// <summary>Создаёт экземпляр класса <see cref="Dimensions"/>.</summary>
-    /// <param name="length">Ширина посылки.</param>
-    /// <param name="height">Высота посылки.</param>
-    /// <param name="weight">Вес посылки.</param>
-    private Dimensions(double length, double height, double weight)
+    private Dimensions(double length, double width, double height, double weight)
     {
         Length = length;
+        Width = width;
         Height = height;
         Weight = weight;
     }
 
-    /// <summary>Задаёт параметры посылки.</summary>
-    /// <param name="length">Ширина посылки.</param>
+    /// <summary>Задаёт габариты посылки.</summary>
+    /// <param name="length">Длина посылки.</param>
+    /// <param name="width">Ширина посылки.</param>
     /// <param name="height">Высота посылки.</param>
     /// <param name="weight">Вес посылки.</param>
-    /// <returns>Результат задания параметров посылки.</returns>
-    public static Result<Dimensions> Create(double length, double height, double weight)
-        => length < 0 || weight < 0 || height < 0
+    /// <returns>Заданные габариты посылки.</returns>
+    public static Result<Dimensions> Create(double length, double width, double height, double weight)
+        => length < 0 || width < 0 || height < 0 || weight < 0
             ? Result.Failure<Dimensions>("Dimensions cannot be negative.")
-            : Result.Success(new Dimensions(length, height, weight));
+            : Result.Success(new Dimensions(length, width, height, weight));
 
     /// <inheritdoc/>
     protected override IEnumerable<object> GetEqualityComponents()
     {
         yield return Length;
-        yield return Weight;
+        yield return Width;
         yield return Height;
+        yield return Weight;
     }
 }

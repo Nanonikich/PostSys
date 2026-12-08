@@ -17,7 +17,7 @@ namespace PostSys.Dal.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "8.0.11")
+                .HasAnnotation("ProductVersion", "10.0.13")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -54,9 +54,13 @@ namespace PostSys.Dal.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("package_client_id");
 
-                    b.Property<Guid>("PackagePostmanId")
+                    b.Property<Guid?>("PackagePostmanId")
                         .HasColumnType("uuid")
                         .HasColumnName("package_postman_id");
+
+                    b.Property<Guid>("RecipientClientId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("package_recipient_client_id");
 
                     b.HasKey("Id")
                         .HasName("pk_packages");
@@ -66,6 +70,9 @@ namespace PostSys.Dal.Migrations
 
                     b.HasIndex("PackagePostmanId")
                         .HasDatabaseName("ix_packages_package_postman_id");
+
+                    b.HasIndex("RecipientClientId")
+                        .HasDatabaseName("ix_packages_package_recipient_client_id");
 
                     b.ToTable("packages", (string)null);
                 });
@@ -151,25 +158,48 @@ namespace PostSys.Dal.Migrations
 
             modelBuilder.Entity("PostSys.Domain.Packages.Package", b =>
                 {
-                    b.HasOne("PostSys.Domain.Clients.Client", "Client")
-                        .WithMany("Packages")
+                    b.HasOne("PostSys.Domain.Clients.Client", null)
+                        .WithMany()
                         .HasForeignKey("PackageClientId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired()
                         .HasConstraintName("fk_packages_clients_package_client_id");
 
-                    b.HasOne("PostSys.Domain.Postmen.Postman", "Postman")
-                        .WithMany("Packages")
+                    b.HasOne("PostSys.Domain.Postmen.Postman", null)
+                        .WithMany()
                         .HasForeignKey("PackagePostmanId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_packages_postman_package_postman_id");
+
+                    b.HasOne("PostSys.Domain.Clients.Client", null)
+                        .WithMany()
+                        .HasForeignKey("RecipientClientId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired()
-                        .HasConstraintName("fk_packages_postman_package_postman_id");
+                        .HasConstraintName("fk_packages_clients_package_recipient_client_id");
 
                     b.OwnsOne("PostSys.Domain.ValueObjects.Address", "Address", b1 =>
                         {
                             b1.Property<Guid>("PackageId")
                                 .HasColumnType("uuid")
                                 .HasColumnName("package_id");
+
+                            b1.Property<string>("Apartment")
+                                .HasMaxLength(32)
+                                .HasColumnType("character varying(32)")
+                                .HasColumnName("package_apartment");
+
+                            b1.Property<string>("Building")
+                                .IsRequired()
+                                .HasMaxLength(64)
+                                .HasColumnType("character varying(64)")
+                                .HasColumnName("package_building");
+
+                            b1.Property<string>("City")
+                                .IsRequired()
+                                .HasMaxLength(128)
+                                .HasColumnType("character varying(128)")
+                                .HasColumnName("package_city");
 
                             b1.Property<int>("Latitude")
                                 .HasColumnType("integer")
@@ -178,6 +208,12 @@ namespace PostSys.Dal.Migrations
                             b1.Property<int>("Longitude")
                                 .HasColumnType("integer")
                                 .HasColumnName("package_longitude");
+
+                            b1.Property<string>("Street")
+                                .IsRequired()
+                                .HasMaxLength(256)
+                                .HasColumnType("character varying(256)")
+                                .HasColumnName("package_street");
 
                             b1.HasKey("PackageId");
 
@@ -205,6 +241,10 @@ namespace PostSys.Dal.Migrations
                             b1.Property<double>("Weight")
                                 .HasColumnType("double precision")
                                 .HasColumnName("package_weight");
+
+                            b1.Property<double>("Width")
+                                .HasColumnType("double precision")
+                                .HasColumnName("package_width");
 
                             b1.HasKey("PackageId");
 
@@ -238,12 +278,8 @@ namespace PostSys.Dal.Migrations
                     b.Navigation("Address")
                         .IsRequired();
 
-                    b.Navigation("Client");
-
                     b.Navigation("Dimensions")
                         .IsRequired();
-
-                    b.Navigation("Postman");
 
                     b.Navigation("Status")
                         .IsRequired();
@@ -300,7 +336,7 @@ namespace PostSys.Dal.Migrations
                                 .HasConstraintName("fk_postmen_postmen_postman_id");
                         });
 
-                    b.OwnsOne("PostSys.Domain.ValueObjects.Password", "Password", b1 =>
+                    b.OwnsOne("PostSys.Domain.ValueObjects.PasswordHash", "Password", b1 =>
                         {
                             b1.Property<Guid>("PostmanId")
                                 .HasColumnType("uuid")
@@ -328,16 +364,6 @@ namespace PostSys.Dal.Migrations
 
                     b.Navigation("Password")
                         .IsRequired();
-                });
-
-            modelBuilder.Entity("PostSys.Domain.Clients.Client", b =>
-                {
-                    b.Navigation("Packages");
-                });
-
-            modelBuilder.Entity("PostSys.Domain.Postmen.Postman", b =>
-                {
-                    b.Navigation("Packages");
                 });
 #pragma warning restore 612, 618
         }

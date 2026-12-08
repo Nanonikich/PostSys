@@ -1,10 +1,13 @@
 networks:
-  postSys-postgres:
+  postSys-net:
     driver: bridge
 
 volumes:
   postsys-data:
   postsys-pgdata:
+  postsys-redis-data:
+  postsys-redpanda-data:
+  postsys-keycloak-data:
 
 services:
   backend:
@@ -17,7 +20,7 @@ services:
     volumes:
       - postsys-data:/app/data
     networks:
-      - postSys-postgres
+      - postSys-net
     ports:
       - "5000:8080"
     environment:
@@ -29,15 +32,31 @@ services:
       - POSTGRES_DB=postgres
       - POSTGRES_USER=postgres
       - POSTGRES_PASSWORD=1234
+      - Redis__Enabled=true
+      - Redis__Connection=redis:6379
+      - Kafka__Enabled=true
+      - Kafka__BootstrapServers=redpanda:9092
+      - Kafka__DomainEventsTopic=postsys.domain-events
+      - Keycloak__Authority=http://keycloak:8080/realms/postsys
+      - Keycloak__MetadataAddress=http://keycloak:8080/realms/postsys/.well-known/openid-configuration
+      - Keycloak__Audience=account
+      - Keycloak__ValidIssuer=http://localhost:8081/realms/postsys
+      - Keycloak__RequireHttpsMetadata=false
     depends_on:
       db:
         condition: service_healthy
+      redis:
+        condition: service_healthy
+      redpanda:
+        condition: service_healthy
+      keycloak:
+        condition: service_started
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/health || exit 1"]
       interval: 30s
       timeout: 5s
       retries: 3
-      start_period: 20s
+      start_period: 40s
 
   db:
     image: postgres:16-alpine
@@ -46,7 +65,7 @@ services:
     volumes:
       - postsys-pgdata:/var/lib/postgresql/data
     networks:
-      - postSys-postgres
+      - postSys-net
     environment:
       - POSTGRES_DB=postgres
       - POSTGRES_USER=postgres
@@ -59,3 +78,77 @@ services:
       timeout: 5s
       retries: 5
       start_period: 10s
+
+  redis:
+    image: redis:7-alpine
+    container_name: redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - postsys-redis-data:/data
+    networks:
+      - postSys-net
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+
+  redpanda:
+    image: docker.redpanda.com/redpandadata/redpanda:v24.2.4
+    container_name: redpanda
+    restart: unless-stopped
+    command:
+      - redpanda
+      - start
+      - --overprovisioned
+      - --smp
+      - "1"
+      - --memory
+      - 512M
+      - --reserve-memory
+      - 0M
+      - --node-id
+      - "0"
+      - --check=false
+      - --kafka-addr
+      - internal://0.0.0.0:9092,external://0.0.0.0:19092
+      - --advertise-kafka-addr
+      - internal://redpanda:9092,external://localhost:19092
+    volumes:
+      - postsys-redpanda-data:/var/lib/redpanda/data
+    networks:
+      - postSys-net
+    ports:
+      - "9092:9092"
+      - "19092:19092"
+    healthcheck:
+      test: ["CMD-SHELL", "rpk cluster health | grep -q 'Healthy'"]
+      interval: 15s
+      timeout: 10s
+      retries: 8
+      start_period: 20s
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    container_name: keycloak
+    restart: unless-stopped
+    command: ["start-dev", "--import-realm"]
+    volumes:
+      - ./infra/keycloak/postsys-realm.json:/opt/keycloak/data/import/postsys-realm.json:ro
+      - postsys-keycloak-data:/opt/keycloak/data
+    networks:
+      - postSys-net
+    environment:
+      - KEYCLOAK_ADMIN=admin
+      - KEYCLOAK_ADMIN_PASSWORD=admin
+      - KC_HTTP_ENABLED=true
+      - KC_HOSTNAME=localhost
+      - KC_HOSTNAME_PORT=8081
+      - KC_HOSTNAME_STRICT=false
+      - KC_HEALTH_ENABLED=true
+    ports:
+      - "8081:8080"

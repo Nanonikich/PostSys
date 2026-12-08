@@ -6,6 +6,5 @@ namespace PostSys.Dal.UnitOfWork;
 internal interface IDbContextTestImpurity
 {
     /// <summary>Возвращает <see cref="DbContext"/>.</summary>
-    /// <value><see cref="DbContext"/>.</value>
     DbContext Context { get; }
 }

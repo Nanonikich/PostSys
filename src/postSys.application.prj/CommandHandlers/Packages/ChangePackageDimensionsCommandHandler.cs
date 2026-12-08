@@ -6,7 +6,7 @@ using PostSys.Domain.ValueObjects;
 
 namespace PostSys.Application.CommandHandlers.Packages;
 
-/// <summary>Обработчик команды изменения параметров посылки.</summary>
+/// <summary>Обработчик команды изменения габаритов посылки.</summary>
 public class ChangePackageDimensionsCommandHandler(IPackageRepository repository)
     : ICommandHandler<ChangePackageDimensionsCommand, bool>
 {
@@ -18,6 +18,7 @@ public class ChangePackageDimensionsCommandHandler(IPackageRepository repository
 
         var dimensionsResult = Dimensions.Create(
             command.Dimensions.Length ?? 0,
+            command.Dimensions.Width ?? 0,
             command.Dimensions.Height ?? 0,
             command.Dimensions.Weight);
 

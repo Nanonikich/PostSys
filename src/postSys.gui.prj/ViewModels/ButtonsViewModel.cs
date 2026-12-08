@@ -12,8 +12,7 @@ public class ButtonsViewModel : ViewModelBase
 {
     private AvaloniaList<ButtonConfiguration> _buttonOptions = [];
 
-    /// <summary>Возвращает или задаёт настройки для кнопок.</summary>
-    /// <value>Настройки для кнопок.</value>
+    /// <summary>Настройки для кнопок.</summary>
     public AvaloniaList<ButtonConfiguration> ButtonOptions
     {
         get => _buttonOptions;

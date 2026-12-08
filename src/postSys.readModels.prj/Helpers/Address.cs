@@ -1,13 +1,23 @@
 namespace PostSys.ReadModels.Helpers;
 
-/// <summary>Объект значения, описывающий адрес.</summary>
+/// <summary>Адрес доставки.</summary>
 public class Address
 {
-    /// <summary>Возвращает адрес - долготу.</summary>
-    /// <value>Адрес - долгота.</value>
+    /// <summary>Город.</summary>
+    public string City { get; init; } = null!;
+
+    /// <summary>Улица.</summary>
+    public string Street { get; init; } = null!;
+
+    /// <summary>Дом.</summary>
+    public string Building { get; init; } = null!;
+
+    /// <summary>Квартира.</summary>
+    public string? Apartment { get; init; }
+
+    /// <summary>Долгота.</summary>
     public int Longitude { get; init; }
 
-    /// <summary>Возвращает адрес - широту.</summary>
-    /// <value>Адрес - широта.</value>
+    /// <summary>Широта.</summary>
     public int Latitude { get; init; }
 }

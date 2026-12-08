@@ -26,9 +26,9 @@ public sealed class StatusToStringConverter : IValueConverter
                     {
                         return status switch
                         {
-                            PackageStatus.OnWarehouse => "On Warehouse",
-                            PackageStatus.InWork => "In Work",
-                            PackageStatus.End => "End",
+                            PackageStatus.OnWarehouse => "На складе",
+                            PackageStatus.InWork => "В доставке",
+                            PackageStatus.Delivered => "Доставлена",
                             _ => "Unknown"
                         };
                     }

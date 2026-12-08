@@ -43,8 +43,7 @@ public abstract class PostgreSqlContainerSetup<TEntryPoint, TDbContext>
     /// <summary>Возвращает флаг необходимости запуска миграций.</summary>
     protected virtual bool NeedMigrations { get; } = true;
 
-    /// <summary>Инициализирует окружение SUT.</summary>
-    /// <value>Асинхронная операция.</value>
+    /// <summary>Асинхронная операция.</summary>
     [OneTimeSetUp]
     public async Task OneTimeSetUpAsync()
     {
@@ -79,8 +78,7 @@ public abstract class PostgreSqlContainerSetup<TEntryPoint, TDbContext>
         SystemUnderTest.DataSourceConnectionString = connectionString;
     }
 
-    /// <summary>Деинициализирует окружение SUT.</summary>
-    /// <value>Асинхронная операция.</value>
+    /// <summary>Асинхронная операция.</summary>
     [OneTimeTearDown]
     public async Task OneTimeTearDownAsync()
     {
@@ -119,13 +117,11 @@ public abstract class PostgreSqlContainerSetup<TEntryPoint, TDbContext>
 
     private class ContainerConfiguration
     {
-        /// <summary>Возвращает имя образа.</summary>
-        /// <value>Имя образа.</value>
+        /// <summary>Имя образа.</summary>
         [Required]
         public string ImageName { get; init; } = "postgres:latest";
 
-        /// <summary>Возвращает значение, указывающее, что PostgreSQL для тестирования будет запущен в контейнере.</summary>
-        /// <value>Значение, указывающее, что PostgreSQL для тестирования будет запущен в контейнере.</value>
+        /// <summary>Значение, указывающее, что PostgreSQL для тестирования будет запущен в контейнере.</summary>
         [Required]
         public bool UseContainer { get; init; } = true;
     }

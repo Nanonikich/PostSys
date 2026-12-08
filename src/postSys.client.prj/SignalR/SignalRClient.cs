@@ -92,8 +92,7 @@ public class SignalRClient : ISignalRClient
 
     #region IDisposable
 
-    /// <summary>Возвращает или задаёт флаг уничтожены ли зависимости.</summary>
-    /// <value>Флаг уничтожены ли зависимости.</value>
+    /// <summary>Флаг уничтожены ли зависимости.</summary>
     public bool IsDisposed { get; private set; }
 
     /// <inheritdoc/>

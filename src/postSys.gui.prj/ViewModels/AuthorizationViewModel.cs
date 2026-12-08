@@ -23,30 +23,26 @@ public class AuthorizationViewModel : ViewModelBase
 
     #region Commands
 
-    /// <summary>Возвращает команду для авторизации.</summary>
-    /// <value>Команда для авторизации.</value>
+    /// <summary>Команда для авторизации.</summary>
     public ICommand AuthorizationCommand { get; }
 
     #endregion
 
-    /// <summary>Возвращает или задаёт Email пользователя.</summary>
-    /// <value>Email пользователя.</value>
+    /// <summary>Email пользователя.</summary>
     public string Email
     {
         get => _email;
         set => this.RaiseAndSetIfChanged(ref _email, value);
     }
 
-    /// <summary>Возвращает или задаёт пароль пользователя.</summary>
-    /// <value>Пароль пользователя.</value>
+    /// <summary>Пароль пользователя.</summary>
     public string Password
     {
         get => _password;
         set => this.RaiseAndSetIfChanged(ref _password, value);
     }
 
-    /// <summary>Возвращает взаимодействие с диалоговыми окнами.</summary>
-    /// <value>Взаимодействие с диалоговыми окнами.</value>
+    /// <summary>Взаимодействие с диалоговыми окнами.</summary>
     public DialogServiceInteractions DialogServiceInteractions { get; init; } = new();
 
     /// <summary>Событие успешной авторизации.</summary>

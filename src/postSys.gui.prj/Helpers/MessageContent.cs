@@ -3,11 +3,9 @@ namespace PostSys.Gui.Helpers;
 /// <summary>Текст сообщения.</summary>
 public record MessageContent
 {
-    /// <summary>Возвращает заголовок сообщения.</summary>
-    /// <value>Заголовок сообщения.</value>
+    /// <summary>Заголовок сообщения.</summary>
     public string Title { get; init; }
 
-    /// <summary>Возвращает контент сообщения.</summary>
-    /// <value>Контент сообщения.</value>
+    /// <summary>Контент сообщения.</summary>
     public string Message { get; init; }
 }

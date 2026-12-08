@@ -6,116 +6,174 @@ using PostSys.Domain.ValueObjects;
 
 namespace PostSys.Domain.Packages;
 
-/// <summary>Агрегат посылки.</summary>
+/// <summary>Агрегат посылки</summary>
 public class Package : AggregateRoot, ISoftDelete
 {
     #region Properties
 
-    /// <summary>Возвращает или задаёт параметры посылки.</summary>
-    /// <value>Параметры посылки.</value>
+    /// <summary>Габариты и вес посылки.</summary>
     public Dimensions Dimensions { get; private set; } = null!;
 
-    /// <summary>Возвращает или задаёт адрес посылки.</summary>
-    /// <value>Адрес посылки.</value>
+    /// <summary>Адрес доставки.</summary>
     public Address Address { get; private set; } = null!;
 
-    /// <summary>Возвращает или задаёт статус посылки.</summary>
-    /// <value>Статус посылки.</value>
+    /// <summary>Статус жизненного цикла посылки.</summary>
     public PackageStatus Status { get; private set; } = null!;
 
-    /// <summary>Возвращает или задаёт идентификатор клиента, отправившего посылку.</summary>
-    /// <value>Идентификатор клиента, отправившего посылку.</value>
+    /// <summary>Идентификатор клиента-отправителя.</summary>
     public Guid PackageClientId { get; private set; }
 
-    /// <summary>Возвращает или задаёт идентификатор почтальона, доставляющего посылку.</summary>
-    /// <value>Идентификатор почтальона, доставляющего посылку.</value>
-    public Guid PackagePostmanId { get; private set; }
+    /// <summary>Идентификатор клиента-получателя.</summary>
+    public Guid RecipientClientId { get; private set; }
 
-    /// <summary>Возвращает или задаёт флаг удаления посылки.</summary>
-    /// <value>Флаг удаления посылки.</value>
+    /// <summary>Идентификатор назначенного почтальона.</summary>
+    public Guid? PackagePostmanId { get; private set; }
+
+    /// <inheritdoc/>
     public bool IsDeleted { get; private set; }
 
     #endregion
 
-    /// <summary>Конструктор по умолчанию.</summary>
     private Package() { }
 
-    /// <summary>Создаёт экземпляр класса <see cref="Package"/>.</summary>
-    /// <param name="dimensions">Параметры посылки.</param>
-    /// <param name="address">Адрес.</param>
-    /// <param name="status">Статус посылки.</param>
-    /// <param name="packageClientId">Идентификатор клиента.</param>
-    /// <param name="packagePostmanId">Идентификатор почтальона.</param>
     private Package(
         Dimensions dimensions,
         Address address,
         PackageStatus status,
-        Guid packageClientId,
-        Guid packagePostmanId)
+        Guid senderClientId,
+        Guid recipientClientId,
+        Guid? packagePostmanId)
     {
         Id = Guid.NewGuid();
         Dimensions = dimensions ?? throw new ArgumentNullException(nameof(dimensions));
         Address = address ?? throw new ArgumentNullException(nameof(address));
         Status = status ?? throw new ArgumentNullException(nameof(status));
-        PackageClientId = packageClientId;
+        PackageClientId = senderClientId;
+        RecipientClientId = recipientClientId;
         PackagePostmanId = packagePostmanId;
     }
 
     #region Methods
 
-    /// <summary>Создаёт новою посылку с указанными данными.</summary>
+    /// <summary>Создаёт посылку от отправителя к получателю.</summary>
     /// <param name="dimensions">Параметры посылки.</param>
     /// <param name="address">Адрес.</param>
     /// <param name="status">Статус.</param>
-    /// <param name="packageClientId">Идентификатор клиента.</param>
+    /// <param name="senderClientId">Идентификатор клиента-отправителя.</param>
+    /// <param name="recipientClientId">Идентификатор клиента-получателя.</param>
     /// <param name="packagePostmanId">Идентификатор почтальона.</param>
     /// <param name="checker"><see cref="IPackageParametersChecker"/>.</param>
     public static async Task<Package> CreateAsync(
         Dimensions dimensions,
         Address address,
         PackageStatus status,
-        Guid packageClientId,
-        Guid packagePostmanId,
+        Guid senderClientId,
+        Guid recipientClientId,
+        Guid? packagePostmanId,
         IPackageParametersChecker checker)
     {
-        if(!await checker.CheckExistenceOfClientAsync(packageClientId))
-            throw new ArgumentException("Client does not exist!");
+        ArgumentNullException.ThrowIfNull(checker);
 
-        if(!await checker.CheckExistenceOfPostmanAsync(packagePostmanId))
+        if (senderClientId == Guid.Empty)
+            throw new ArgumentException("Sender client id is required.", nameof(senderClientId));
+        if (recipientClientId == Guid.Empty)
+            throw new ArgumentException("Recipient client id is required.", nameof(recipientClientId));
+        if (senderClientId == recipientClientId)
+            throw new ArgumentException("Sender and recipient must be different clients.");
+
+        if (!await checker.CheckExistenceOfClientAsync(senderClientId))
+            throw new ArgumentException("Sender client does not exist!");
+        if (!await checker.CheckExistenceOfClientAsync(recipientClientId))
+            throw new ArgumentException("Recipient client does not exist!");
+
+        var normalizedPostmanId = NormalizePostmanId(packagePostmanId);
+
+        if (normalizedPostmanId.HasValue &&
+            !await checker.CheckExistenceOfPostmanAsync(normalizedPostmanId.Value))
             throw new ArgumentException("Postman does not exist!");
 
-        var package = new Package(dimensions, address, status, packageClientId, packagePostmanId);
+        if (!normalizedPostmanId.HasValue &&
+            status.Value == Contracts.PackageStatus.InWork)
+            throw new ArgumentException("Package in delivery must have an assigned postman.");
+
+        var package = new Package(
+            dimensions,
+            address,
+            status,
+            senderClientId,
+            recipientClientId,
+            normalizedPostmanId);
         package.Raise(new PackageCreated(package.Id));
         return package;
     }
 
-    /// <summary>Изменяет данные о посылке.</summary>
-    /// <param name="clientId">Идентификатор клиента.</param>
+    /// <summary>Изменяет отправителя, получателя и/или назначенного почтальона.</summary>
+    /// <param name="senderClientId">Идентификатор клиента-отправителя.</param>
+    /// <param name="recipientClientId">Идентификатор клиента-получателя.</param>
     /// <param name="postmanId">Идентификатор почтальона.</param>
     /// <param name="checker"><see cref="IPackageParametersChecker"/>.</param>
-    public async Task ChangeAsync(Guid clientId, Guid postmanId, IPackageParametersChecker checker)
+    public async Task ChangeAsync(
+        Guid senderClientId,
+        Guid recipientClientId,
+        Guid? postmanId,
+        IPackageParametersChecker checker)
     {
-        if (!await checker.CheckExistenceOfClientAsync(clientId))
-            throw new ArgumentException("Client does not exist!");
+        ArgumentNullException.ThrowIfNull(checker);
 
+        if (senderClientId == Guid.Empty)
+            throw new ArgumentException("Sender client id is required.", nameof(senderClientId));
+        if (recipientClientId == Guid.Empty)
+            throw new ArgumentException("Recipient client id is required.", nameof(recipientClientId));
+        if (senderClientId == recipientClientId)
+            throw new ArgumentException("Sender and recipient must be different clients.");
+
+        if (!await checker.CheckExistenceOfClientAsync(senderClientId))
+            throw new ArgumentException("Sender client does not exist!");
+        if (!await checker.CheckExistenceOfClientAsync(recipientClientId))
+            throw new ArgumentException("Recipient client does not exist!");
+
+        var normalizedPostmanId = NormalizePostmanId(postmanId);
+
+        if (normalizedPostmanId.HasValue && !await checker.CheckExistenceOfPostmanAsync(normalizedPostmanId.Value))
+            throw new ArgumentException("Postman does not exist!");
+
+        PackageClientId = senderClientId;
+        RecipientClientId = recipientClientId;
+        PackagePostmanId = normalizedPostmanId;
+        Raise(new PackageAssignmentsChanged(
+            Id,
+            senderClientId,
+            recipientClientId,
+            normalizedPostmanId ?? Guid.Empty));
+    }
+
+    /// <summary>Назначает почтальона на посылку (без смены отправителя/получателя).</summary>
+    /// <param name="postmanId">Идентификатор почтальона.</param>
+    /// <param name="checker"><see cref="IPackageParametersChecker"/>.</param>
+    public async Task AssignPostmanAsync(Guid postmanId, IPackageParametersChecker checker)
+    {
+        ArgumentNullException.ThrowIfNull(checker);
+
+        if (postmanId == Guid.Empty)
+            throw new ArgumentException("Postman id is required.", nameof(postmanId));
         if (!await checker.CheckExistenceOfPostmanAsync(postmanId))
             throw new ArgumentException("Postman does not exist!");
 
-        PackageClientId = clientId;
         PackagePostmanId = postmanId;
-        Raise(new PackageAssignmentsChanged(Id, clientId, postmanId));
+        Raise(new PackageAssignmentsChanged(Id, PackageClientId, RecipientClientId, postmanId));
     }
 
-    /// <summary>Изменяет параметры посылки.</summary>
-    /// <param name="newDimensions">Новые параметры посылки.</param>
+    /// <summary>Изменяет габариты посылки.</summary>
+    /// <param name="newDimensions">Новые габариты посылки.</param>
+
     public void ChangeDimensions(Dimensions newDimensions)
     {
         Dimensions = newDimensions ?? throw new ArgumentNullException(nameof(newDimensions));
         Raise(new PackageDimensionsChanged(Id, Dimensions));
     }
 
-    /// <summary>Изменяет адрес посылки.</summary>
-    /// <param name="newAddress">Новый адрес посылки.</param>
+    /// <summary>Изменяет адрес доставки.</summary>
+    /// <param name="newAddress">Новый адрес доставки.</param>
     public void ChangeAddress(Address newAddress)
     {
         Address = newAddress ?? throw new ArgumentNullException(nameof(newAddress));
@@ -126,14 +184,22 @@ public class Package : AggregateRoot, ISoftDelete
     /// <param name="newStatus">Новый статус посылки.</param>
     public void ChangeStatus(PackageStatus newStatus)
     {
-        Status = newStatus ?? throw new ArgumentNullException(nameof(newStatus));
+        ArgumentNullException.ThrowIfNull(newStatus);
+
+        if (newStatus.Value is Contracts.PackageStatus.InWork or Contracts.PackageStatus.Delivered
+            && !PackagePostmanId.HasValue)
+            throw new InvalidOperationException("Cannot change status without an assigned postman.");
+
+        Status = newStatus;
         Raise(new PackageStatusChanged(Id, Status));
     }
+
+    private static Guid? NormalizePostmanId(Guid? postmanId)
+        => postmanId is null || postmanId == Guid.Empty ? null : postmanId;
 
     #region ISoftDelete
 
     /// <summary>Удаляет посылку (soft delete).</summary>
-    /// <returns>Удалось ли выполнить операцию удаления.</returns>
     public bool Delete()
     {
         if (IsDeleted)

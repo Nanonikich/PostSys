@@ -5,27 +5,20 @@ using PostSys.Domain.ValueObjects;
 
 namespace PostSys.Domain.Clients;
 
-/// <summary>Агрегат клиента.</summary>
+/// <summary>Агрегат клиента</summary>
 public class Client : AggregateRoot, ISoftDelete
 {
-    /// <summary>Возвращает или задаёт данные об имени клиента.</summary>
-    /// <value>Данные об имени клиента.</value>
-    public Fullname Fullname { get; private set; } = null!;
+	/// <summary>Данные о ФИО клиента.</summary>
+	public Fullname Fullname { get; private set; } = null!;
 
-    /// <summary>Возвращает или задаёт номер телефона клиента.</summary>
-    /// <value>Номер телефона клиента.</value>
+    /// <summary>Номер телефона клиента.</summary>
     public PhoneNumber PhoneNumber { get; private set; } = null!;
 
-    /// <summary>Возвращает или задаёт флаг удаления клиента.</summary>
-    /// <value>Флаг удаления клиента.</value>
+    /// <inheritdoc/>
     public bool IsDeleted { get; private set; }
 
-    /// <summary>Конструктор по умолчанию.</summary>
     private Client() { }
 
-    /// <summary>Создаёт экземпляр класса <see cref="Client"/>.</summary>
-    /// <param name="fullname">Данные об имени клиента.</param>
-    /// <param name="phoneNumber">Номер телефона клиента.</param>
     private Client(Fullname fullname, PhoneNumber phoneNumber)
     {
         Id = Guid.NewGuid();

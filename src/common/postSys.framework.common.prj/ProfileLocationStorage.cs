@@ -10,8 +10,7 @@ public static class ProfileLocationStorage
         ProfileRootDir = PathConstants.AppProgramDataPath;
     }
 
-    /// <summary>Возвращает путь, куда будет сохраняться конфигурация приложения.</summary>
-    /// <value>Путь, куда будет сохраняться конфигурация приложения.</value>
+    /// <summary>Путь, куда будет сохраняться конфигурация приложения.</summary>
     public static string ConfigDirPath
     {
         get
@@ -23,19 +22,15 @@ public static class ProfileLocationStorage
         }
     }
 
-    /// <summary>Возвращает или задаёт корневой путь к корню профиля приложения.</summary>
-    /// <value>Корневой путь к корню профиля приложения.</value>
+    /// <summary>Корневой путь к корню профиля приложения.</summary>
     public static string ProfileRootDir { get; set; }
 
-    /// <summary>Возвращает путь, куда будут сохраняться логи приложения.</summary>
-    /// <value>Путь, куда будут сохраняться логи приложения.</value>
+    /// <summary>Путь, куда будут сохраняться логи приложения.</summary>
     public static string LogDirPath => Path.Combine(ProfileRootDir, "Logs");
 
-    /// <summary>Возвращает имя файла, в котором будет содержаться конфигурация приложения.</summary>
-    /// <value>Имя файла, в котором будет содержаться конфигурация приложения.</value>
+    /// <summary>Имя файла, в котором будет содержаться конфигурация приложения.</summary>
     public static string ConfigFileName => "appsettings.json";
 
-    /// <summary>Возвращает путь, где будут храниться конфигурационные файлы.</summary>
-    /// <value>Путь, где будут храниться конфигурационные файлы.</value>
+    /// <summary>Путь, где будут храниться конфигурационные файлы.</summary>
     public static string ConfigPath => Path.Combine(ConfigDirPath, ConfigFileName);
 }

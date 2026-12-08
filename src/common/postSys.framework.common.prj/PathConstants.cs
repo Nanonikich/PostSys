@@ -19,8 +19,7 @@ public static class PathConstants
     /// <summary>Путь к текущей директории приложения.</summary>
     private static readonly string CurrentDirectoryPath = Environment.CurrentDirectory;
 
-    /// <summary>Возвращает путь, по которому будут сохраняться данные приложения.</summary>
-    /// <value>Путь, по которому будут сохраняться данные приложения.</value>
+    /// <summary>Путь, по которому будут сохраняться данные приложения.</summary>
     public static string AppProgramDataPath
     {
         get
@@ -48,8 +47,7 @@ public static class PathConstants
         }
     }
 
-    /// <summary>Возвращает путь к текущей директории приложения.</summary>
-    /// <value>Путь к текущей директории приложения.</value>
+    /// <summary>Путь к текущей директории приложения.</summary>
     public static string AppCurrentDirectoryPath => Path.Combine(
         CurrentDirectoryPath,
         Path.GetFileNameWithoutExtension(VersionInfo?.InternalName) ?? "Untitled");

@@ -5,16 +5,13 @@ namespace PostSys.Domain.ValueObjects;
 /// <summary>Объект значения, описывающий данные об имени.</summary>
 public class Fullname : ValueObject
 {
-    /// <summary>Возвращает фамилию.</summary>
-    /// <value>Фамилия.</value>
+    /// <summary>Фамилия.</summary>
     public string Surname { get; }
 
-    /// <summary>Возвращает имя.</summary>
-    /// <value>Имя.</value>
+    /// <summary>Имя.</summary>
     public string Name { get; }
 
-    /// <summary>Возвращает отчество.</summary>
-    /// <value>Отчество.</value>
+    /// <summary>Отчество.</summary>
     public string? Patronymic { get; }
 
     /// <summary>Создаёт экземпляр класса <see cref="Fullname"/>.</summary>

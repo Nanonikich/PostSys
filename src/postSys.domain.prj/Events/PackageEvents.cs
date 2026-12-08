@@ -6,13 +6,17 @@ namespace PostSys.Domain.Events;
 /// <summary>Посылка создана.</summary>
 public sealed record PackageCreated(Guid PackageId) : IDomainEvent;
 
-/// <summary>Изменены клиент/почтальон посылки.</summary>
-public sealed record PackageAssignmentsChanged(Guid PackageId, Guid ClientId, Guid PostmanId) : IDomainEvent;
+/// <summary>Изменены назначения посылки.</summary>
+public sealed record PackageAssignmentsChanged(
+    Guid PackageId,
+    Guid SenderClientId,
+    Guid RecipientClientId,
+    Guid PostmanId) : IDomainEvent;
 
 /// <summary>Изменены габариты посылки.</summary>
 public sealed record PackageDimensionsChanged(Guid PackageId, Dimensions Dimensions) : IDomainEvent;
 
-/// <summary>Изменён адрес посылки.</summary>
+/// <summary>Изменён адрес доставки посылки.</summary>
 public sealed record PackageAddressChanged(Guid PackageId, Address Address) : IDomainEvent;
 
 /// <summary>Изменён статус посылки.</summary>

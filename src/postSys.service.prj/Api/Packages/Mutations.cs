@@ -15,15 +15,16 @@ using ReadPackageStatus = PostSys.ReadModels.Contracts.PackageStatus;
 
 namespace PostSys.Service.Api.Packages;
 
-/// <summary>Определяет мутации для посылок.</summary>
+/// <summary>Мутации для сущности "Посылка".</summary>
 [MutationType]
 public static class Mutations
 {
-    /// <summary>Создает посылку.</summary>
+    /// <summary>Создаёт посылку от отправителя к получателю.</summary>
     /// <param name="dimensions">Параметры посылки.</param>
     /// <param name="address">Адрес.</param>
     /// <param name="status">Статус.</param>
-    /// <param name="clientId">Идентификатор клиента.</param>
+    /// <param name="senderClientId">Идентификатор клиента-отправителя.</param>
+    /// <param name="recipientClientId">Идентификатор клиента-получателя.</param>
     /// <param name="postmanId">Идентификатор почтальона.</param>
     /// <param name="sender"><see cref="ISender"/>.</param>
     /// <param name="cancellationToken">Токен отмены.</param>
@@ -33,8 +34,9 @@ public static class Mutations
         ReadDimensions dimensions,
         ReadAddress address,
         ReadPackageStatus status,
-        Guid clientId,
-        Guid postmanId,
+        Guid senderClientId,
+        Guid recipientClientId,
+        Guid? postmanId,
         [Service] ISender sender,
         CancellationToken cancellationToken)
     {
@@ -43,14 +45,16 @@ public static class Mutations
                 ToDto(dimensions),
                 ToDto(address),
                 EnumConverter<ReadPackageStatus, DomainPackageStatus>.Convert(status),
-                clientId,
+                senderClientId,
+                recipientClientId,
                 postmanId),
             cancellationToken);
     }
 
-    /// <summary>Обновляет данные о посылке.</summary>
+    /// <summary>Обновляет назначения посылки (отправитель, получатель, почтальон).</summary>
     /// <param name="id">Идентификатор посылки.</param>
-    /// <param name="clientId">Идентификатор клиента для обновления.</param>
+    /// <param name="senderClientId">Идентификатор клиента-отправителя.</param>
+    /// <param name="recipientClientId">Идентификатор клиента-получателя.</param>
     /// <param name="postmanId">Идентификатор почтальона для обновления.</param>
     /// <param name="sender"><see cref="ISender"/>.</param>
     /// <param name="cancellationToken">Токен отмены.</param>
@@ -58,17 +62,20 @@ public static class Mutations
     [UseSuccessMutationConvention]
     public static Task<bool> ChangePackageAsync(
         Guid id,
-        Guid clientId,
-        Guid postmanId,
+        Guid senderClientId,
+        Guid recipientClientId,
+        Guid? postmanId,
         [Service] ISender sender,
         CancellationToken cancellationToken)
     {
-        return sender.Send(new ChangePackageCommand(id, clientId, postmanId), cancellationToken);
+        return sender.Send(
+            new ChangePackageCommand(id, senderClientId, recipientClientId, postmanId),
+            cancellationToken);
     }
 
-    /// <summary>Обновляет параметры посылки.</summary>
+    /// <summary>Обновляет габариты посылки.</summary>
     /// <param name="id">Идентификатор посылки.</param>
-    /// <param name="dimensions">Параметры посылки для обновления.</param>
+    /// <param name="dimensions">Габариты посылки для обновления.</param>
     /// <param name="sender"><see cref="ISender"/>.</param>
     /// <param name="cancellationToken">Токен отмены.</param>
     /// <returns>Успешность выполнения запроса.</returns>
@@ -82,9 +89,9 @@ public static class Mutations
         return sender.Send(new ChangePackageDimensionsCommand(id, ToDto(dimensions)), cancellationToken);
     }
 
-    /// <summary>Обновляет местоположение посылки.</summary>
+    /// <summary>Обновляет адрес доставки.</summary>
     /// <param name="id">Идентификатор посылки.</param>
-    /// <param name="address">Местоположение посылки для обновления.</param>
+    /// <param name="address">Адрес доставки посылки для обновления.</param>
     /// <param name="sender"><see cref="ISender"/>.</param>
     /// <param name="cancellationToken">Токен отмены.</param>
     /// <returns>Успешность выполнения запроса.</returns>
@@ -133,8 +140,8 @@ public static class Mutations
     }
 
     private static DimensionsDto ToDto(ReadDimensions dimensions) =>
-        new(dimensions.Length, dimensions.Height, dimensions.Weight);
+        new(dimensions.Length, dimensions.Width, dimensions.Height, dimensions.Weight);
 
     private static AddressDto ToDto(ReadAddress address) =>
-        new(address.Longitude, address.Latitude);
+        new(address.City, address.Street, address.Building, address.Apartment, address.Longitude, address.Latitude);
 }

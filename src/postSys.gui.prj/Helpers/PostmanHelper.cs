@@ -5,7 +5,6 @@ namespace PostSys.Gui.Helpers;
 /// <summary>Данные об авторизованном почтальоне.</summary>
 public class PostmanHelper
 {
-    /// <summary>Возвращает или задаёт идентификатор почтальона.</summary>
-    /// <value>Идентификатор почтальона.</value>
+    /// <summary>Идентификатор почтальона.</summary>
     public Guid PostmanId { get; set; }
 }

@@ -1,17 +1,14 @@
 namespace PostSys.ReadModels.Helpers;
 
-/// <summary>Объект значения, описывающий данные об имени.</summary>
+/// <summary>Данные об имени.</summary>
 public class Fullname
 {
-    /// <summary>Возвращает фамилию.</summary>
-    /// <value>Фамилия.</value>
+    /// <summary>Фамилия.</summary>
     public string Surname { get; init; } = null!;
 
-    /// <summary>Возвращает имя.</summary>
-    /// <value>Имя.</value>
+    /// <summary>Имя.</summary>
     public string Name { get; init; } = null!;
 
-    /// <summary>Возвращает отчество.</summary>
-    /// <value>Отчество.</value>
+    /// <summary>Отчество.</summary>
     public string? Patronymic { get; init; }
 }

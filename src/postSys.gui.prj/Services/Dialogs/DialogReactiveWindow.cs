@@ -12,8 +12,7 @@ namespace PostSys.Gui.Services.Dialogs;
 /// <param name="window">Окно-родитель.</param>
 public class DialogReactiveWindow(Window window)
 {
-    /// <summary>Возвращает или задаёт провайдер иконки приложения.</summary>
-    /// <value>Провайдер иконки приложения.</value>
+    /// <summary>Провайдер иконки приложения.</summary>
     public IApplicationIconProvider IconProvider { get; set; }
 
     /// <summary>Показывает диалоговое окно.</summary>

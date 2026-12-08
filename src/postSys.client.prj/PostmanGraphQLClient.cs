@@ -64,15 +64,13 @@ public class PostmanGraphQlClient : IPostmanGraphQlClient
 
     private class PostmenByIdsResponseModel
     {
-        /// <summary>Возвращает или задаёт данные, полученные запросом о почтальонах.</summary>
-        /// <value>Данные, полученные запросом о почтальонах.</value>
+        /// <summary>Данные, полученные запросом о почтальонах.</summary>
         public PostmenByIdsData Postmen { get; set; }
     }
 
     private class PostmenByIdsData
     {
-        /// <summary>Возвращает или задаёт список почтальонов, полученных запросом.</summary>
-        /// <value>Список почтальонов, полученных запросом.</value>
+        /// <summary>Список почтальонов, полученных запросом.</summary>
         public List<ReadModels.Postman> Items { get; set; }
     }
 
@@ -118,8 +116,7 @@ public class PostmanGraphQlClient : IPostmanGraphQlClient
 
     private class AuthorizationPostmanResponseModel
     {
-        /// <summary>Возвращает или задаёт идентификатор почтальона.</summary>
-        /// <value>Идентификатор почтальона.</value>
+        /// <summary>Идентификатор почтальона.</summary>
         public Guid? AuthorizePostman { get; set; }
     }
 
@@ -159,15 +156,13 @@ public class PostmanGraphQlClient : IPostmanGraphQlClient
 
     private class ChangePostmanResponse
     {
-        /// <summary>Возвращает или задаёт данные, полученные запросом замены посылки у почтальона.</summary>
-        /// <value>Данные, полученные запросом замены посылки у почтальона.</value>
+        /// <summary>Данные, полученные запросом замены посылки у почтальона.</summary>
         public ChangePostmanData ChangePostman { get; set; }
     }
 
     private class ChangePostmanData
     {
-        /// <summary>Возвращает или задаёт удалось ли заменить в системе посылку у почтальона.</summary>
-        /// <value>Удалось ли заменить в системе посылку у почтальона.</value>
+        /// <summary>Удалось ли заменить в системе посылку у почтальона.</summary>
         public bool IsSuccess { get; set; }
     }
 

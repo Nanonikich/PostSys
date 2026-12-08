@@ -14,16 +14,14 @@ public class InfoWindowViewModel : ViewModelBase
     private string _versionGui;
     private string _versionApi;
 
-    /// <summary>Возвращает или задаёт версию приложения.</summary>
-    /// <value>Версия приложения.</value>
+    /// <summary>Версия приложения.</summary>
     public string VersionGui
     {
         get => _versionGui;
         set => this.RaiseAndSetIfChanged(ref _versionGui, value);
     }
 
-    /// <summary>Возвращает или задаёт версию сервиса.</summary>
-    /// <value>Версия сервиса.</value>
+    /// <summary>Версия сервиса.</summary>
     public string VersionApi
     {
         get => _versionApi;

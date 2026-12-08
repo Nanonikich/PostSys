@@ -8,7 +8,8 @@ using PostSys.Domain.Abstractions;
 
 namespace PostSys.Dal.Events;
 
-/// <summary>Диспетчер доменных событий через зарегистрированные <see cref="IDomainEventHandler{TEvent}"/>.</summary>
+/// <summary>Диспетчер доменных событий.</summary>
+/// <param name="serviceProvider">Провайдер сервисов.</param>
 public sealed class DomainEventDispatcher(IServiceProvider serviceProvider) : IDomainEventDispatcher
 {
     /// <inheritdoc/>
@@ -16,15 +17,19 @@ public sealed class DomainEventDispatcher(IServiceProvider serviceProvider) : ID
     {
         ArgumentNullException.ThrowIfNull(domainEvents);
 
+        var bus = serviceProvider.GetRequiredService<IDomainEventBus>();
+
         foreach (var domainEvent in domainEvents)
         {
             var handlerType = typeof(IDomainEventHandler<>).MakeGenericType(domainEvent.GetType());
             foreach (var handler in serviceProvider.GetServices(handlerType))
             {
-                var method = handlerType.GetMethod(nameof(IDomainEventHandler<IDomainEvent>.HandleAsync))
+                var method = handlerType.GetMethod(nameof(IDomainEventHandler<>.HandleAsync))
                     ?? throw new InvalidOperationException($"HandleAsync not found on {handlerType}.");
                 await (Task)method.Invoke(handler, [domainEvent, cancellationToken])!;
             }
+
+            await bus.PublishAsync(domainEvent, cancellationToken);
         }
     }
 }

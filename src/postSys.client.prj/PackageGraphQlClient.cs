@@ -33,16 +33,22 @@ public class PackageGraphQlClient : IPackageGraphQlClient
                     items {
                         id
                         address {
+                            city
+                            street
+                            building
+                            apartment
                             latitude
                             longitude
                         }
                         dimensions {
-                            height
                             length
+                            width
+                            height
                             weight
                         }
                         status
                         packageClientId
+                        recipientClientId
                         packagePostmanId
                     }
                 }
@@ -70,15 +76,13 @@ public class PackageGraphQlClient : IPackageGraphQlClient
 
     private class PackagesByIdsResponseModel
     {
-        /// <summary>Возвращает или задаёт данные, полученные запросом о посылках.</summary>
-        /// <value>Данные, полученные запросом о посылках.</value>
+        /// <summary>Данные, полученные запросом о посылках.</summary>
         public PackagesByIdsData Packages { get; set; }
     }
 
     private class PackagesByIdsData
     {
-        /// <summary>Возвращает или задаёт список посылок, полученных запросом.</summary>
-        /// <value>Список посылок, полученных запросом.</value>
+        /// <summary>Список посылок, полученных запросом.</summary>
         public List<Package> Items { get; set; }
     }
 
@@ -97,16 +101,23 @@ public class PackageGraphQlClient : IPackageGraphQlClient
                     items {
                         id
                         address {
+                            city
+                            street
+                            building
+                            apartment
                             latitude
                             longitude
                         }
                         dimensions {
-                            height
                             length
+                            width
+                            height
                             weight
                         }
                         status
                         packageClientId
+                        recipientClientId
+                        packagePostmanId
                     }
                 }
             }";
@@ -133,15 +144,13 @@ public class PackageGraphQlClient : IPackageGraphQlClient
 
     private class PackagesByPostmanIdResponseModel
     {
-        /// <summary>Возвращает или задаёт данные, полученные запросом о посылках.</summary>
-        /// <value>Данные, полученные запросом о посылках.</value>
+        /// <summary>Данные, полученные запросом о посылках.</summary>
         public PackagesByPostmanIdData Packages { get; set; }
     }
 
     private class PackagesByPostmanIdData
     {
-        /// <summary>Возвращает или задаёт список посылок, полученных запросом.</summary>
-        /// <value>Список посылок, полученных запросом.</value>
+        /// <summary>Список посылок, полученных запросом.</summary>
         public List<Package> Items { get; set; }
     }
 
@@ -190,15 +199,13 @@ public class PackageGraphQlClient : IPackageGraphQlClient
 
     private class ChangePackageStatusResponse
     {
-        /// <summary>Возвращает или задаёт данные, полученные запросом об изменении статуса посылки.</summary>
-        /// <value>Данные, полученные запросом об изменении статуса посылки.</value>
+        /// <summary>Данные, полученные запросом об изменении статуса посылки.</summary>
         public ChangePackageStatusData ChangePackageStatus { get; set; }
     }
 
     private class ChangePackageStatusData
     {
-        /// <summary>Возвращает или задаёт удалось ли изменить статус у посылки.</summary>
-        /// <value>Удалось ли изменить статус у посылки.</value>
+        /// <summary>Удалось ли изменить статус у посылки.</summary>
         public bool IsSuccess { get; set; }
     }
 

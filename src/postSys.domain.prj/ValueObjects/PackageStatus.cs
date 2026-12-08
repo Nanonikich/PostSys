@@ -5,8 +5,7 @@ namespace PostSys.Domain.ValueObjects;
 /// <summary>Статус посылки.</summary>
 public class PackageStatus : ValueObject
 {
-    /// <summary>Возвращает статус посылки.</summary>
-    /// <value>Статус посылки.</value>
+    /// <summary>Статус посылки.</summary>
     public Contracts.PackageStatus Value { get; }
 
     /// <summary>Создаёт экземпляр класса <see cref="PackageStatus"/>.</summary>

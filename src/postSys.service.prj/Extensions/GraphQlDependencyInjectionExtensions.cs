@@ -1,20 +1,24 @@
 using System;
 using HotChocolate.Execution.Configuration;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using PostSys.Service.GraphQL;
 using PostSys.Service.Subscriptions;
+using StackExchange.Redis;
 
 namespace PostSys.Service.Extensions;
 
 /// <summary>Определяет расширения DI для использования GraphQL.</summary>
 public static class GraphQlDependencyInjectionExtensions
 {
-    /// <summary>Настраивает и регистрирует зависимости для использования GraphQL.</summary>
-    /// <param name="collection">Объект <see cref="IServiceCollection"/>.</param>
-    /// <returns>Объект <see cref="IRequestExecutorBuilder"/>.</returns>
-    public static IRequestExecutorBuilder AddGraphQl(this IServiceCollection collection)
+	/// <summary>Настраивает и регистрирует зависимости для использования GraphQL.</summary>
+	/// <param name="collection">Объект <see cref="IServiceCollection"/>.</param>
+	/// <returns>Объект <see cref="IRequestExecutorBuilder"/>.</returns>
+	public static IRequestExecutorBuilder AddGraphQl(
+        this IServiceCollection collection,
+        IConfiguration configuration)
     {
-        return collection
+        var builder = collection
             .AddGraphQLServer()
             .AddErrorFilter<GraphQlErrorFilter>()
             .AddFiltering()
@@ -22,7 +26,6 @@ public static class GraphQlDependencyInjectionExtensions
             .AddProjections()
             .AddMutationConventions()
             .AddSubscriptionType<Subscription>()
-            .AddInMemorySubscriptions()
             .AddserviceTypes()
             .ModifyPagingOptions(pagingOptions =>
             {
@@ -36,5 +39,16 @@ public static class GraphQlDependencyInjectionExtensions
                 options.IncludeExceptionDetails = true;
                 options.ExecutionTimeout = TimeSpan.FromSeconds(30);
             });
+
+        if (configuration.IsRedisEnabled())
+        {
+            builder.AddRedisSubscriptions(sp => sp.GetRequiredService<IConnectionMultiplexer>());
+        }
+        else
+        {
+            builder.AddInMemorySubscriptions();
+        }
+
+        return builder;
     }
 }

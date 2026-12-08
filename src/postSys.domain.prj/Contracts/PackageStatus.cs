@@ -1,14 +1,14 @@
 namespace PostSys.Domain.Contracts;
 
-/// <summary>Статусы посылки.</summary>
+/// <summary>Статусы жизненного цикла посылки.</summary>
 public enum PackageStatus
 {
-    /// <summary>Посылка на складе.</summary>
+    /// <summary>Посылка принята и находится на складе (ещё не в доставке).</summary>
     OnWarehouse,
 
-    /// <summary>Посылка в процессе доставки.</summary>
+    /// <summary>Посылка выдана почтальону и находится в доставке.</summary>
     InWork,
 
-    /// <summary>Посылка доставлена.</summary>
-    End
+    /// <summary>Посылка доставлена получателю.</summary>
+    Delivered
 }

@@ -17,15 +17,22 @@ public class CreatePackageCommandHandler(
     {
         var dimensionsResult = Dimensions.Create(
             command.Dimensions.Length ?? 0,
+            command.Dimensions.Width ?? 0,
             command.Dimensions.Height ?? 0,
             command.Dimensions.Weight);
 
         if (dimensionsResult.IsFailure)
             throw new ArgumentException("Invalid dimensions.", nameof(dimensionsResult));
 
-        var addressResult = Address.Create(command.Address.Longitude, command.Address.Latitude);
+        var addressResult = Address.Create(
+            command.Address.City,
+            command.Address.Street,
+            command.Address.Building,
+            command.Address.Apartment,
+            command.Address.Longitude,
+            command.Address.Latitude);
         if (addressResult.IsFailure)
-            throw new ArgumentException("Invalid address.", nameof(addressResult));
+            throw new ArgumentException(addressResult.Error, nameof(addressResult));
 
         var statusResult = PackageStatus.Create(command.Status);
         if (statusResult.IsFailure)
@@ -35,7 +42,8 @@ public class CreatePackageCommandHandler(
             dimensionsResult.Value,
             addressResult.Value,
             statusResult.Value,
-            command.ClientId,
+            command.SenderClientId,
+            command.RecipientClientId,
             command.PostmanId,
             checker);
 

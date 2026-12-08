@@ -16,16 +16,13 @@ public abstract class ApiHandlerTestFixtureBase : DatabaseTestBase
     private TestApplicationFactory<Program>? _factory;
     protected IRequestExecutor RequestExecutor;
 
-    /// <summary>Возвращает или устанавливает провайдер зарегистрированных сервисов.</summary>
-    /// <value>Провайдер зарегистрированных сервисов.</value>
+    /// <summary>Провайдер зарегистрированных сервисов.</summary>
     protected IServiceProvider ServiceProvider { get; private set; }
 
-    /// <summary>Возвращает или устанавливает замокированный чекер свойств почтальона.</summary>
-    /// <value>Замокированный чекер свойств почтальона.</value>
+    /// <summary>Замокированный чекер свойств почтальона.</summary>
     protected Mock<IPostmanParametersChecker> PostmanCheckerMock { get; private set; }
 
-    /// <summary>Возвращает или устанавливает замокированный чекер свойств посылки.</summary>
-    /// <value>Замокированный чекер свойств посылки.</value>
+    /// <summary>Замокированный чекер свойств посылки.</summary>
     protected Mock<IPackageParametersChecker> PackageCheckerMock { get; private set; }
 
     #region Methods

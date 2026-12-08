@@ -45,8 +45,7 @@ public class InfoGraphQlClient : IInfoGraphQlClient
 
     private class ResponseType
     {
-        /// <summary>Возвращает и задает версию сервиса.</summary>
-        /// <value>Версия сервиса.</value>
+        /// <summary>Версия сервиса.</summary>
         public string Version { get; set; }
     }
 

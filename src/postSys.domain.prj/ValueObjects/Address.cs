@@ -2,37 +2,90 @@ using CSharpFunctionalExtensions;
 
 namespace PostSys.Domain.ValueObjects;
 
-/// <summary>Объект значения, описывающий адрес.</summary>
+/// <summary>Объект значения.</summary>
 public class Address : ValueObject
 {
-    /// <summary>Возвращает адрес - долготу.</summary>
-    /// <value>Адрес - долгота.</value>
+    /// <summary>Город.</summary>
+    public string City { get; }
+
+    /// <summary>Улица.</summary>
+    public string Street { get; }
+
+    /// <summary>Дом/строение.</summary>
+    public string Building { get; }
+
+    /// <summary>Квартира.</summary>
+    public string? Apartment { get; }
+
+    /// <summary>Долгота.</summary>
     public int Longitude { get; }
 
-    /// <summary>Возвращает адрес - широту.</summary>
-    /// <value>Адрес - широта.</value>
+    /// <summary>Широта.</summary>
     public int Latitude { get; }
 
-    /// <summary>Создаёт экземпляр класса <see cref="Address"/>.</summary>
-    /// <param name="longitude">Адрес - долгота.</param>
-    /// <param name="latitude">Адрес - широта.</param>
-    private Address(int longitude, int latitude)
+    private Address(
+        string city,
+        string street,
+        string building,
+        string? apartment,
+        int longitude,
+        int latitude)
     {
+        City = city;
+        Street = street;
+        Building = building;
+        Apartment = apartment;
         Longitude = longitude;
         Latitude = latitude;
     }
 
-    /// <summary>Задаёт адрес.</summary>
-    /// <param name="longitude">Адрес - долгота.</param>
-    /// <param name="latitude">Адрес - широта.</param>
-    /// <returns>Результат задания адреса.</returns>
-    public static Result<Address> Create(int longitude, int latitude)
-        => Result.Success(new Address(longitude, latitude));
+	/// <summary>Создаёт адрес доставки.</summary>
+	/// <param name="city">Город</param>
+	/// <param name="street">Улица</param>
+	/// <param name="building">Дом/Строение</param>
+	/// <param name="apartment">Квартира</param>
+	/// <param name="longitude">Долгота</param>
+	/// <param name="latitude">Широта</param>
+	/// <returns>Адрес доставки</returns>
+	public static Result<Address> Create(
+        string city,
+        string street,
+        string building,
+        string? apartment,
+        int longitude,
+        int latitude)
+    {
+        if (string.IsNullOrWhiteSpace(city))
+            return Result.Failure<Address>("City is required.");
+        if (string.IsNullOrWhiteSpace(street))
+            return Result.Failure<Address>("Street is required.");
+        if (string.IsNullOrWhiteSpace(building))
+            return Result.Failure<Address>("Building is required.");
+
+        return Result.Success(new Address(
+            city.Trim(),
+            street.Trim(),
+            building.Trim(),
+            string.IsNullOrWhiteSpace(apartment) ? null : apartment.Trim(),
+            longitude,
+            latitude));
+    }
 
     /// <inheritdoc/>
     protected override IEnumerable<object> GetEqualityComponents()
     {
+        yield return City;
+        yield return Street;
+        yield return Building;
+        yield return Apartment ?? string.Empty;
         yield return Longitude;
         yield return Latitude;
+    }
+
+    /// <inheritdoc/>
+    public override string ToString()
+    {
+        var baseAddress = $"{City}, {Street}, {Building}";
+        return Apartment is null ? baseAddress : $"{baseAddress}, кв. {Apartment}";
     }
 }
